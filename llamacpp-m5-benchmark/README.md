@@ -62,9 +62,9 @@ llama-bench labels the GPT-OSS file `BF16`, but that is only the GGUF's file-typ
 ## Reproduce
 
 ```bash
-brew install llama.cpp
+brew install llama.cpp   # these runs: 0.7.0, build 11669 (620d2225c); newer builds may differ
 ./run_all.sh          # paths in models.tsv, relative to ~/Documents/Codex/model-cache
-python3 summarize.py  # prints the tables, writes summary.json
+python3 summarize.py  # prints one raw table and writes summary.json; the README tables were hand-formatted from it
 ```
 
 [notes.md](notes.md) has the inventory, dedupe hashes, and method log.
