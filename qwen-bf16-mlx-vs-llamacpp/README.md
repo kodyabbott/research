@@ -14,7 +14,7 @@ Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of u
 | | Qwen3-Coder-30B-A3B-Instruct | Qwen3.8-27B |
 |---|---|---|
 | HF repo, revision | `Qwen/Qwen3-Coder-30B-A3B-Instruct` @ `b2cff646…` | `Qwen/Qwen3.8-27B` @ `1d4bf0f2…` |
-| Architecture | qwen3_moe, about 3B active | qwen3_5, dense |
+| Architecture | qwen3_moe, about 3B active | qwen3_5, not MoE: 48 linear-attention + 16 full-attention layers |
 | BF16 GGUF file size | 61.1 GB | 54.7 GB |
 | MLX peak memory | 62.3-62.7 GB | 54.9-57.2 GB |
 
