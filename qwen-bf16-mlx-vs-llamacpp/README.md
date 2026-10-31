@@ -7,7 +7,7 @@
 
 Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of unified memory, running macOS 27.2 (26B123) on AC power. This follows up [../llamacpp-m5-benchmark](../llamacpp-m5-benchmark/), which ran Ollama's quantized copies. Kody asked to download the stock models from Qwen directly, run them unquantized in BF16, and compare MLX against llama.cpp.
 
-**Result.** On the same BF16 weights, llama.cpp generates tokens 3-9% faster than MLX on both models. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.4x faster on Qwen3.8-27B. At 512 tokens, the two runtimes are within 11% of each other. BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
+**Result.** On the same BF16 weights, llama.cpp generates tokens 3-9% faster than MLX on both models. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.4x faster on Qwen3.8-27B. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
 
 ## Setup
 
@@ -41,6 +41,17 @@ Every figure is a median of 5 timed trials after a warmup, in tok/s. Commands:
 | | gen @ 4096 | 9.18 | **9.67** | llama.cpp +5% |
 
 At depth 0, llama.cpp's tg128 is 75.2 for Coder and 10.09 for the 27B. MLX has no depth-0 generation test.
+
+**MLX's prefill figure includes a single-token step.** mlx-lm prefills all but the last prompt token in batched chunks. It then runs the last token as a separate single-token step and samples the first output token (`mlx_lm/generate.py:437-466`). `prompt_tps` divides the prompt length by the time to that first token (`:736-737`). llama-bench's `pp` test has no such step. If I estimate that step's cost as one generation step (1 / gen tok/s) and subtract it, MLX's prefill rates come out as follows:
+
+| Model | Prompt | As measured | Adjusted (estimate) | llama.cpp, ub 2048 |
+|---|---:|---:|---:|---:|
+| Coder | 512 | 2,625 | 2,825 | 2,901 |
+| Coder | 4,096 | 5,310 | 5,413 | 3,455 |
+| 27B | 512 | 754 | 896 | 733 |
+| 27B | 4,096 | 939 | 963 | 623 |
+
+The adjustment is an estimate, not a measurement. Its effect is largest for the 27B at 512 tokens, where one generation step is about 16% of the measured prefill time. On this adjustment, the 27B's "≈" at 512 is really an MLX lead of about 17% over llama.cpp's default-batch 764. MLX's generation figure has a matching small bias: 128 tokens over 127 timed steps, so it overstates MLX by about 0.8%. That makes the llama.cpp generation leads slightly conservative.
 
 **Batch size matters for prefill.** llama-bench defaults to `n_ubatch = 512`, while `mlx_lm.benchmark` defaults to `--prefill-step-size 2048` (`mlx_lm/benchmark.py:65-67` in the installed package). For Coder, matching MLX's step size (`-b 2048 -ub 2048`) raised llama.cpp's 4,096-token prefill from 2,463 to 3,455 tok/s. MLX still leads, but by 1.5x instead of 2.2x. For the 27B, the larger micro-batch made no difference (658 vs 623). Raw files are `runs/llamacpp-0.8.0/*-pp.json` and `*-pp-ub2048.json`.
 
