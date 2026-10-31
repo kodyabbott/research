@@ -6,7 +6,7 @@ Question (Kody, 2026-10-31): download the stock Qwen models from Qwen directly i
 
 - Qwen publishes no GGUF for Qwen3-Coder-30B-A3B or Qwen3.8 (HF API search of `author=Qwen`, 2026-10-31: GGUF repos only for Qwen2.5-Coder sizes and Qwen3-Coder-Next). It does publish BF16 safetensors.
 - MLX loads the safetensors directly. llama.cpp needs GGUF, so I convert with `convert_hf_to_gguf.py --outtype bf16`, which re-packages the weights without quantizing them.
-- Same bytes in both runtimes = the first comparison in this repo where only the runtime changes.
+- Same weight values in both runtimes for the language model (the GGUF stores norm-type tensors as F32, an exact upcast). The 27B checkpoint also has a vision tower (333 `visual` entries in `model.safetensors.index.json`) and `mtp.*` layers; the text-only GGUF does not include them, and I did not check which of them mlx-lm loads -- the first comparison in this repo where only the runtime changes.
 - Qwen3.8-Flash-Next is excluded: BF16 is 360.0 GB of safetensors, far over the 128 GB of RAM.
 
 ## Environment
@@ -14,7 +14,7 @@ Question (Kody, 2026-10-31): download the stock Qwen models from Qwen directly i
 - MacBook Pro M5 Max, 128 GB, macOS 27.2 (26B123), AC power.
 - llama.cpp upgraded with `brew upgrade llama.cpp`: 0.7.0 -> 0.8.0, ggml 0.27.0 -> 0.28.0 (`~/Documents/Codex/model-cache/qwen-official/brew-upgrade.log`). `llama-bench --version`: 0.8.0, build 11960, commit 8642541b2 (`runs/llamacpp-0.8.0/version.txt`).
 - Converter source: `git clone --depth 1 --branch v0.8.0` -> HEAD `8642541b255bfb5dc39cd351a178be09013a55d6`, the same revision the Homebrew formula builds (formulae.brew.sh API `urls.stable.revision`).
-- MLX: planned `mlx==0.32.4`, `mlx-lm==0.32.2` (latest on PyPI 2026-10-31) in a uv venv on Python 3.13.15. Installing PyPI packages was blocked by the auto-mode classifier pending Kody's approval.
+- MLX: `mlx==0.32.4`, `mlx-lm==0.32.2` (latest on PyPI 2026-10-31) in a uv venv on Python 3.13.15, installed after Kody approved.
 
 ## Downloads
 
@@ -39,3 +39,6 @@ Licenses: Apache-2.0 for both (HF `cardData.license`).
   - Qwen3.8-27B: p512 prompt 754, gen 9.20; p4096 prompt 944, gen 9.19; peak 54.9-57.2 GB.
 - GGUF conversion (Kody approved the re-run without `-I`): `convert-venv/bin/python llama.cpp-v0.8.0/convert_hf_to_gguf.py hf/<repo> --outtype bf16`. Both exit 0. Coder: 61,095,804,992 bytes, 579 tensors (338 BF16 -> BF16, 241 BF16 -> F32). 27B: 54,657,734,208 bytes (506 BF16 -> BF16, 360 BF16 -> F32). The F32 tensors are the 1-D norm/bias-type tensors the converter always upcasts; BF16 -> F32 is exact. 27B log warns transformers 4.57.6 does not recognise `qwen3_5` and falls back to reading `config.json`; conversion completed. No vision tensors were written for the 27B (text-only GGUF; llama.cpp puts vision in a separate mmproj file, not made).
 - llama-bench 0.8.0 on the BF16 GGUFs, two invocations per model: `-p 512,4096 -n 0 -r 5` (prefill) and `-p 0 -n 128 -d 0,512,4096 -r 5` (generation at depth 0/512/4096, so the 512/4096 depths match MLX's post-prompt generation). All with `-ngl 99 -fa 1`.
+- BF16 llama-bench results (medians of 5): Coder pp512 2627.7, pp4096 2463.4, tg128 @d0 75.24, @d512 74.65, @d4096 68.73. 27B pp512 763.8, pp4096 658.0, tg128 @d0 10.09, @d512 10.07, @d4096 9.67.
+- MLX medians recomputed from the per-trial lines (the tool prints means): Coder prompt 2624.9 (p512) / 5310.0 (p4096), gen 70.57 / 66.99. 27B prompt 754.1 / 939.2, gen 9.20 / 9.18.
+- Batch-size mismatch: llama-bench JSON shows `n_batch 2048, n_ubatch 512`; `mlx_lm/benchmark.py:65-67` defaults `--prefill-step-size` to 2048. Re-ran llama.cpp prefill with `-b 2048 -ub 2048` (`*-pp-ub2048.json`): Coder pp512 2900.8, pp4096 3454.6; 27B pp512 732.5, pp4096 622.9. So the step size explains part of the Coder pp4096 gap (2463 -> 3455 vs MLX 5310), none of the 27B's.
