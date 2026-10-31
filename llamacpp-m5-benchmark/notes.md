@@ -44,7 +44,7 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 - 2026-10-31 03:40-03:49: full pass, all 9 models exit 0 (`runs/progress.log`). Full pass took ~9 min.
 - Kody said mid-run there should be 3 Qwen versions and those are the target. I took that to mean the three Qwen models in `pi-ollama` (the only store with exactly three, last modified Oct 30) -- my inference, not confirmed by Kody (qwen3-coder:30b, qwen3.8:27b-q8_0, qwen3.8-flash-next-ud-q3kxl). All three were in the pass; the README leads with them, the rest go in the appendix.
 - Ollama comparison: same blobs. Gen tok/s from `../stock-qwen-m5-benchmark/README.md:33,35` (0.34.4, thinking off) and `../mac-model-benchmarks/README.md:30` (0.32.13). Different timing boundary, so this is indicative only.
-- llama-bench reports the GPT-OSS-120B file type as BF16, but the Ollama tag says MXFP4. Did not inspect tensor types.
+- llama-bench reports the GPT-OSS-120B file type as BF16, but the Ollama tag says MXFP4. `llama-bench -v` tensor counts: 108 mxfp4, 146 bf16, 433 f32 -- experts are MXFP4; BF16 is just the file-type field.
 - Removed the "A5.1B" active-param label I had put in models.tsv from memory -- unsourced.
 - README banner: Kody confirmed the session model is Claude Opus 5.5 (medium effort); banner updated.
 - Verified Ollama runs used the same bytes: mac-model-benchmarks/runs/20260922-qwen.json:1503 (Modelfile FROM blob 1194192c); stock-qwen-m5-benchmark/notes.md:14,40 (2bb22714; Flash-Next shards f2ef4328/7d230e7c/21d4f90f). Fixed README headline: Flash-Next ran from the HF split copy, not the Ollama blobs.

@@ -44,7 +44,7 @@ Same command, run in the same pass.
 | Qwen3-Coder-Next abliterated (bartowski) | qwen3next 80B.A3B Q4_K_M | 48.6 | 2077 ± 12 | 2020 ± 50 | 97.3 ± 0.1 |
 | GPT-OSS-120B HauhauCS | gpt-oss 120B, MXFP4 (reported as BF16) | 65.4 | 1562 ± 245 | 1457 ± 37 | 76.1 ± 2.9 |
 
-llama-bench labels the GPT-OSS file `BF16`, but the Ollama manifest tag for this file is `MXFP4` (`hf.co/HauhauCS/GPTOSS-120B-Uncensored-HauhauCS-Aggressive/MXFP4`). I did not inspect per-tensor types, so treat that label as llama-bench's file-type field, not the weight format.
+llama-bench labels the GPT-OSS file `BF16`, but that is only the GGUF's file-type field. The loader's per-tensor count (`llama-bench -v`) is 108 `mxfp4`, 146 `bf16`, and 433 `f32` tensors, so the expert weights are MXFP4, matching the Ollama tag `hf.co/HauhauCS/GPTOSS-120B-Uncensored-HauhauCS-Aggressive/MXFP4`.
 
 ## What does not work
 
