@@ -57,7 +57,7 @@ The adjustment is an estimate, not a measurement. Its effect is largest for the 
 
 From 512 to 4,096 tokens, MLX's Coder prefill rises 2.0x (2,625 → 5,310). llama.cpp's falls 6% at ub 512 (2,628 → 2,463) and rises 19% at ub 2048 (2,901 → 3,455). I have not profiled why.
 
-## Follow-up: the 27B without its MTP layer
+## Follow-up: the 27B without its MTP layer, and what it shows about noise
 
 The first 27B GGUF kept Qwen's MTP layer, which mlx-lm drops (see caveats). I reconverted it with `--no-mtp`, which gave 851 tensors instead of 866 and 53.8 GB instead of 54.6 GB, and re-ran the same two llama-bench commands. Figures are medians of 5, in tok/s.
 
@@ -67,10 +67,28 @@ The first 27B GGUF kept Qwen's MTP layer, which mlx-lm drops (see caveats). I re
 | without (`--no-mtp`) | 793 | 709 | 9.93 | 10.02 | 9.88 |
 | MLX (drops MTP) | 754 | 939 | -- | 9.20 | 9.18 |
 
-Dropping the layer sped up llama.cpp's prefill by 4% at 512 tokens and 8% at 4,096. Generation moved within the noise seen elsewhere (-2% to +2%). I have not checked in the source why the MTP block costs prefill time but not generation time. Without the layer, the 27B comparison with MLX becomes:
+**The MTP layer was never in play.** llama-bench does not load the MTP block, so both rows did identical work:
 
-- **Generation:** llama.cpp is 9% faster at 512 context and 8% faster at 4,096.
-- **4,096-token prefill:** MLX is 1.3x faster.
+- `llama_model_default_params()` sets `load_mtp = false` (`src/llama-model.cpp:3400` in v0.8.0), and llama-bench has no option to change it.
+- A verbose load of the MTP file prints `model has unused tensor blk.64.… -- ignoring` for all 15 block-64 tensors ([log](runs/llamacpp-0.8.0/loadcheck-27b-bf16-mtp-verbose.log)).
+- The qwen35 graph notes that MTP layers are "not executed in the main pass" (`src/models/qwen35.cpp:158`).
+
+I first wrote that dropping the layer sped up prefill by 4-8%. That was wrong: the gap is run-to-run variance.
+
+That makes the two rows an accidental A/A test. Two invocations of the same computation, about an hour apart, differed by:
+
+- **Prefill:** 4% at 512 tokens and 8% at 4,096.
+- **Generation:** at most 2%.
+
+The two bit-identical Q8_0 files (mine and Ollama's, below) agree: 1% apart at 512 tokens, 3% at 4,096, and 1% in generation. So for llama.cpp on this machine:
+
+- Prefill differences under about 8% are not resolvable from one run each.
+- Generation differences under about 2% are not resolvable either.
+
+Taking both runs into account, the 27B comparison with MLX is:
+
+- **Generation:** llama.cpp is 9-10% faster at 512 context and 5-8% faster at 4,096.
+- **4,096-token prefill:** MLX is 1.3-1.4x faster.
 
 Raw files are `runs/llamacpp-0.8.0/qwen3.8-27b-bf16-nomtp-*.json` and [the conversion log](runs/convert-Qwen3.8-27B-nomtp.log).
 
@@ -112,7 +130,7 @@ The quantized rows come from Ollama's blobs ([runs/llamacpp-0.8.0](runs/llamacpp
 
 BF16 generates 2.1x slower for Coder (154.4 / 75.2) and 1.9x slower for the 27B (18.9 / 10.1).
 
-The dense 27B reads every weight for each generated token. Multiplying file size by tok/s gives the same effective rate for both precisions: 54.6 GB × 10.09 ≈ 551 GB/s for BF16, and 29.0 GB × 18.9 ≈ 548 GB/s for Q8_0. So its generation is memory-bandwidth-bound, and the slowdown equals the size ratio.
+The dense 27B reads every weight for each generated token. Multiplying llama-bench's model size by tok/s gives the same effective rate for both precisions: 54.6 GB × 10.09 ≈ 551 GB/s for BF16, and 29.0 GB × 18.9 ≈ 548 GB/s for Q8_0. Both sizes include the MTP block that llama-bench never loads, about 0.85 GB in BF16 and half that in Q8_0. Excluding it lowers both rates by 1-2%. So its generation is memory-bandwidth-bound, and the slowdown equals the size ratio.
 
 Coder is a mixture-of-experts model, and both of its files read the same active experts per token. Its bytes per token should therefore scale by roughly the 3.3x file-size ratio, but generation slowed only 2.1x. That suggests Q4_K_M generation is limited by something besides bandwidth, possibly dequantization or expert routing. I did not profile it. This throughput benchmark does not measure the quality difference between BF16 and the quantized files.
 
@@ -137,13 +155,13 @@ Qwen3.8-Flash-Next's BF16 safetensors total 360.0 GB (360,000,192,888 bytes, the
 - **Throughput only.** I ran no output-quality or chat-template tests. Both tools time raw token streams with no template applied.
 - **Flags have no exact equivalents.** llama.cpp ran with flash attention (`-fa 1`), and MLX has no matching flag. The two tools also define their prompt and generation timing boundaries in their own code. They line up in structure, but the code is not identical.
 - **Conversion warning.** For the 27B, transformers 4.57.6 does not recognise the `qwen3_5` architecture. The converter warned about this, read `config.json` directly, and finished with exit code 0. It also logged `Unknown RoPE type: default` and wrote rope scaling type NONE with mrope sections `[11, 11, 10, 0]`. I have not checked whether that matches what MLX uses. I have not compared the GGUF's outputs against MLX's token-for-token.
-- **Extra tensors.** Qwen3.8-27B's checkpoint also contains a vision tower and an MTP (multi-token prediction) layer. mlx-lm drops both on load (`sanitize` in `mlx_lm/models/qwen3_5.py`, lines 354 and 432-435). The GGUF leaves out the vision tower but keeps the MTP layer, as block 64 with `nextn` tensors (15 log lines in the [27B log](runs/convert-Qwen3.8-27B.log)), because I did not pass `--no-mtp`. So the 54.6 GB GGUF holds weights that MLX never loads. Ollama's Q8_0 27B reports the same parameter count, 27,320,697,856 in both llama-bench JSONs, so it carries the block too, and the BF16-vs-Q8_0 comparison is like for like. A `--no-mtp` reconversion answers what the block costs: about 4-8% of llama.cpp's prefill, and nothing measurable in generation (see the follow-up section).
+- **Extra tensors.** Qwen3.8-27B's checkpoint also contains a vision tower and an MTP (multi-token prediction) layer. mlx-lm drops both on load (`sanitize` in `mlx_lm/models/qwen3_5.py`, lines 354 and 432-435). The GGUF leaves out the vision tower but keeps the MTP layer, as block 64 with `nextn` tensors (15 log lines in the [27B log](runs/convert-Qwen3.8-27B.log)), because I did not pass `--no-mtp`. llama-bench skips the block at load, so neither runtime evaluates it (see the follow-up section). The file is larger than what llama.cpp actually reads: 54.6 GB as llama-bench counts it, against 53.8 GB without MTP. llama-bench's `model_size` and `model_n_params` count every tensor in the file, loaded or not. Ollama's Q8_0 27B reports the same 27,320,697,856 parameters, so it carries the block too.
 - **Test conditions.** Each configuration ran as a single invocation, in an interactive desktop session, with no thermal state recorded. The MLX and llama.cpp runs were back to back, not interleaved.
 - **Spread and drift.** Within each invocation, the standard deviation was at most 2.4% of the mean in every llama.cpp BF16 row except one: the 27B's 4,096-token prefill at `-ub 2048`, at 4.1%. Two of the longer runs decline steadily across trials, which looks like thermal or sustained-load decline, though I didn't record thermal state:
   - llama.cpp, 27B gen @ 4096: 10.03 → 9.50 tok/s
   - MLX, 27B prefill 4096: 971 → 931 tok/s
 
-  Run-to-run variance is unmeasured. Treat the 3% Coder gen @ 4096 lead as within noise. The 6-9% generation leads and the 1.4x+ prefill gaps are larger than any spread seen here.
+  Run-to-run variance was measured only by accident, through the A/A pairs in the follow-up section: up to 8% for prefill and 2% for generation. Treat the 3% Coder gen @ 4096 lead as marginal. The 5-10% generation leads and the 1.3x+ prefill gaps are larger than that.
 
 ## Reproduce
 

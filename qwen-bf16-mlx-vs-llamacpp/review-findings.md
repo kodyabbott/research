@@ -121,3 +121,78 @@ No API output, log, or link backs this in the repo. It is plausible -- the Q3 GG
 2. I1 -- the 512-token "≈" verdicts rest on timers that charge MLX for an extra weight pass.
 3. I2 -- the bandwidth paragraph's MoE explanation fails on arithmetic.
 4. I3 -- single-invocation runs with visible drift support a +3% headline.
+
+## Follow-up review
+
+Reviewed 2026-10-31. Scope: README.md:60-100 (both follow-up sections), the changed sentences at README.md:10, :140 and :175-177, notes.md:47-51, and `run_followups.sh`, all from commit 92dc916. Checked against `runs/llamacpp-0.8.0/*nomtp*.json`, `*-self.json`, `*ollama.json` (median of `samples_ts`, cv = `stddev_ts/avg_ts`, plus `test_time`), `runs/convert-Qwen3.8-27B-nomtp.log`, `runs/quantize-*.log`, `runs/followups-progress.log`, the llama.cpp v0.8.0 source in `~/Documents/Codex/model-cache/qwen-official/llama.cpp-v0.8.0`, and a gguf-py spot check of both tensor comparisons (metadata of every tensor, data SHA-256 of 10-12 random tensors per pair). No benchmarks were run. The findings in the first review are not repeated.
+
+### What checked out
+
+- Every figure in both new tables (README.md:66-68, :83-88) matches the JSON medians: no-MTP 792.6 / 708.8 / 9.93 / 10.02 / 9.88; Coder Q8_0 3610.6 / 2916.0 / 115.75; Coder Q4_K_M 3169.2 / 2558.0 / 153.85 vs Ollama 3560.0 / 2908.0 / 154.40; 27B Q8_0 818.3 / 692.8 / 18.76 vs Ollama 813.4 / 716.5 / 18.91; 27B Q4_K_M 626.5 / 625.7 / 26.46. Tensor GB values match `model_size`. The cvs cited in README.md:98 (6.8%) and notes.md:49 (6.8%, 6.0%) are correct.
+- Ratios are right to the stated rounding: prefill +3.8% / +7.7%; generation -1.6% / -0.5% / +2.2%; no-MTP vs MLX gen +8.9% / +7.6%; pp4096 939/709 = 1.32x; 26.46/18.76 = 1.41x.
+- 851 tensors, 53.8G: `convert-Qwen3.8-27B-nomtp.log` final `gguf_writer` line; 0 `nextn` lines vs 15 in the original log. File on disk 53,808,282,240 bytes.
+- All four quantize logs report `version: 0.8.0 (build 11960, commit 8642541b2)`; no imatrix lines.
+- Progress log: 15:06:44-15:18:36, every step `exit 0`.
+- Spot check, 27B Q8_0 vs blob 2bb22714: 866/866 names, identical type histogram (506 Q8_0, 360 F32), 10/10 sampled tensors byte-identical, including `blk.64.nextn.hnorm.weight`. Coder Q4_K_M vs blob 1194192c: 579/579 names, identical type histogram (289 Q4_K, 49 Q6_K, 241 F32), the sampled F32 tensors identical and every sampled quantized tensor different. Neither pair has an `imatrix` or `quantize.*` key. The README's tensor claims hold.
+
+## Critical (fix before publishing)
+
+### FC1. The llama.cpp source says llama-bench never loads or runs the MTP block, so the "4-8% prefill cost" has no mechanism
+
+README.md:70 ("why the MTP block costs prefill time but not generation time"), README.md:140 ("A `--no-mtp` reconversion answers what the block costs: about 4-8% of llama.cpp's prefill"), and README.md:10 ("The 1.3x is with the MTP layer removed from the GGUF to match MLX") all attribute the speed difference to the block. The v0.8.0 source contradicts that:
+
+1. `llama_model_default_params()` sets `load_mtp = false` (`src/llama-model.cpp:3400`). llama-bench builds its params from `llama_model_default_params()` (`tools/llama-bench/llama-bench.cpp:1243`) and has no MTP option (no `mtp`/`nextn` match anywhere in `tools/llama-bench/`).
+2. `nextn_flags()` adds `TENSOR_SKIP` to the MTP tensor flags when `!ml.load_mtp` (`src/llama-model.cpp:3945-3946`). `qwen35.cpp:97-126` creates every block-64 tensor with those flags.
+3. A `TENSOR_SKIP` tensor is logged as "model has unused tensor ... -- ignoring", subtracted from `size_data`, and returned as `nullptr` (`src/llama-model-loader.cpp:1188-1195`). The tensor is not created, so no backend buffer is allocated for it.
+4. The main qwen35 graph loops `il < n_layer` and says so: "MTP/NextN layers are loaded as extra decoder blocks but not executed in the main pass" (`src/models/qwen35.cpp:158-159`). The `n_layer()` accessor is `n_layer_all - n_layer_nextn` (`src/llama-hparams.cpp:349`). The MTP file's header declares `qwen35.block_count = 65` and `qwen35.nextn_predict_layers = 1` (read with GGUFReader), so `n_layer()` is 64 and the skip in point 2 applies; the no-MTP file has `block_count = 64` and no nextn key. The hybrid KV/recurrent cache filters are `il < hparams.n_layer()` (`src/llama-model.cpp`, hybrid branch after line 3136). The MTP graph (`graph_mtp`, `qwen35.cpp:494+`) is built only for `LLAMA_CONTEXT_TYPE_MTP`, which llama-bench never creates.
+5. `model_size` and `model_n_params` in the JSON come from `ml.n_bytes` / `ml.n_elements`, which are summed over every tensor in the file at index time (`src/llama-model-loader.cpp:594-595`, `src/llama-model.cpp:1368-1369`). That explains why the MTP file still reports 54.65 GB / 27,320,697,856 even though the loader drops 0.85 GB of it.
+
+So in both runs the executed graph and the resident weights are the same 851 tensors. The only differences between the two GGUFs that llama-bench sees are metadata (e.g. `nextn_predict_layers`, the length of `qwen35.attention.recurrent_layers`) and a few mmap'd but unread bytes. I found nothing in that list that plausibly costs 8% of prefill. I did not trace every use of `n_layer_all` (for example, buffer sizing in the KV cache constructor at `src/llama-kv-cache.cpp:101` iterates it before filtering), so "no mechanism" means "none I found in a quick read," not "proved none exists." The 4,358-byte bench logs cannot confirm the skip, because llama-bench suppresses the loader warnings. A `llama-bench -v` or `llama-cli` load of the MTP file would show the 15 "unused tensor" lines and settle it.
+
+What the data supports instead:
+
+- The repo already contains an A/A control. The two 27B Q8_0 files are bit-identical in every tensor, and they ran 813 vs 818 at pp512 (0.6%) and 717 vs 693 at pp4096 (-3.4%). Cross-session differences of about 3% on pp4096 are therefore noise on byte-identical weights. The claimed 8% MTP effect at pp4096 is about twice that, from one invocation each, run an hour apart (`test_time` 20:09Z vs 21:08Z). The with-MTP pp4096 samples range 638-679; the no-MTP samples decline monotonically 734 → 695.
+- The no-MTP prefill bench started 3 seconds after a 95-second conversion finished (progress log 15:08:19 exit; JSON `test_time` 21:08:22Z), so if anything its machine state was worse, not better. That makes the 512-token +3.8% (cv 0.1-0.4%) the hardest number to explain, and it should be reported as unexplained, not as "what the block costs."
+- README.md:140 replaced "I have not checked whether llama-bench evaluates that block" with a causal claim, but the source answers the original question: it does not, in prefill or generation. "Nothing measurable in generation" is the expected outcome for a block that isn't run, and it says nothing about what the block would cost if it were.
+
+Fix: say the source shows llama-bench 0.8.0 skips the MTP tensors at load and never runs them, so the original 27B comparison was already like-for-like with MLX on executed weights; report the no-MTP numbers as a second run of the same graph; state the 1.3-1.4x range at README.md:10 as run-to-run spread, not an MTP effect; and drop "I have not checked in the source" at README.md:70.
+
+## Important (should fix)
+
+### FI1. The Result paragraph mixes MTP and no-MTP figures selectively
+
+README.md:10 updates the 4,096-token 27B prefill to "1.3-1.4x" using the no-MTP run, but keeps "llama.cpp generates tokens 5-9% faster" (the 5% is the with-MTP gen@4096; no-MTP gives 8%) and keeps "MLX's 27B prefill is about 17% faster" at 512 tokens (896 adjusted / 764 with MTP). Against the no-MTP 793 the same estimate is 13%, and as measured llama.cpp is now 5% faster than MLX's 754. The paragraph picks the no-MTP run where it changes the MLX lead and the with-MTP run everywhere else. Given FC1, the cleanest fix is ranges from both runs for every 27B figure: gen +8-9% / +5-8%, pp512 adjusted MLX +13-17%, pp4096 1.3-1.4x.
+
+### FI2. Noise flagging in the quant table is inconsistent, and the self-quant runs have a new confound
+
+- README.md:98 flags Coder Q4_K_M pp512 (cv 6.8%), but README.md:86-87 lists 27B Q8_0 pp4096 = 693 vs Ollama's 717 with no flag. That row has cv 6.0% and a monotone decline 737.2 → 706.9 → 692.8 → 687.9 → 624.0. It is the A/A pair from FC1, so its gap is pure noise, and the table presents it as a measurement.
+- README.md:98 excuses the Coder prefill gap with "its 512-token run was noisy," but the 4,096-token run was not: 2558 vs 2908 (-12%), cv 2.0%. Per FI3, the two files have the same quant-type histogram, so no kernel-level reason for a 12% prefill gap is visible in the files either. The 512-token samples decline monotonically 3501 → 2939 (-16% within one invocation).
+- Each self-quant bench started 1-2 seconds after its `llama-quantize` finished (progress log vs JSON `test_time`: Coder Q4_K_M quantize ended 15:14:23 after 82 s, bench started 21:14:24Z). The Ollama baselines ran at 10:49Z, about 10.5 hours earlier, in a different session. This isn't the generic single-run caveat from I3; it's a specific uncontrolled difference (a minute of full-load CPU work immediately before) between the two sides of every "mine vs Ollama" row. Either re-run the self quants cold and interleaved with the Ollama blobs, or say the prefill columns for "mine" vs "Ollama" can't be compared and only the generation columns agree.
+
+### FI3. "I can't tell from the files" (README.md:98) understates what the files show
+
+The two type mismatches are a swap: `blk.9.ffn_down_exps.weight` is Q4_K in Kody's file and Q6_K in Ollama's, and `blk.11.ffn_down_exps.weight` is Q6_K in Kody's and Q4_K in Ollama's. v0.8.0's Q4_K_M rule (`src/llama-quant.cpp:483-485`, applied at `:684-690`) is `use_more_bits(i, 48)` (the file's `qwen3moe.block_count` is 48) = `i < 6 || i >= 42 || (i - 6) % 3 == 2`, which selects layer 11 and not layer 9. Kody's file follows the v0.8.0 rule; Ollama's does not. That's direct evidence of a different quantizer build or layer-selection rule. The metadata adds more fingerprints of a different conversion pipeline (Kody's file is A, Ollama's is B):
+
+- `qwen3moe.feed_forward_length` 6144 vs 5472
+- `general.parameter_count` absent in B
+- `general.sampling.*` (temp 0.7, top_k 20, top_p 0.8, repeat penalty 1.05) absent in B
+- different `tokenizer.chat_template` (A starts with macro `render_extra_keys`, B with `render_item_list`), which points to a different revision of the HF chat template
+- B lacks `tokenizer.ggml.add_eos_token`, `clean_spaces`, `normalizer.nfc`
+
+Rewrite as "the files point to a different converter and quantizer build, and a different chat-template revision; whether the weights came from a different source revision is open." Separately, "Neither file records an imatrix key" (README.md:96) reads as evidence that neither used an imatrix. Older llama.cpp builds and Ollama's own quantizer don't write `quantize.imatrix.*` keys, so the absence proves nothing about B. Say so.
+
+## Minor (nice to fix)
+
+- **FM1. Name what metadata differs in the 27B pair (README.md:90).** Ollama's blob has `general.name` "Qwen3.8 27B 0814", `general.version` "0814", and no `qwen35.attention.recurrent_layers` key (Kody's has a 65-entry array), plus the same three tokenizer keys missing as in FI3. So a different, apparently older converter build produced byte-identical Q8_0 tensors. That strengthens the "plain Q8_0" claim and should be stated, because it also shows metadata differences don't imply weight differences, which matters for reading FI3.
+- **FM2. The bandwidth paragraph (README.md:115) now overstates bytes read.** Per FC1, the 54.6 GB `model_size` includes 0.85 GB the loader drops (53.80 GB executed). 53.8 × 10.09 ≈ 543 GB/s, and the Q8_0 file carries the same block (about 0.45 GB at Q8_0). The conclusion survives, but the numbers in that sentence are file sizes, not bytes per token.
+- **FM3. `run_followups.sh` is not the script that ran (README.md:79, :176).** notes.md:50 admits the `tr` fix, and `followups-progress.log` shows `q8z0` / `q4zkzm` names that the committed script cannot produce. Say in README.md that the committed copy has the naming fix, or keep the as-run version beside it.
+- **FM4. `log "... exit $?"` after the two consecutive llama-bench lines (run_followups.sh:18-22) records only the second command's status**, so "all exit 0" (notes.md:47) is unverified for the no-MTP prefill bench. Its JSON is complete, so this is a script defect, not a data problem. `set -e` or a check per command would fix it.
+- **FM5. The trailing `sed -i` (run_followups.sh:35) rewrites every pre-existing `runs/*.log` and `runs/llamacpp-0.8.0/*` file**, including ones committed by earlier runs. Harmless here, but a reproduction script that edits other runs' raw data in place is a provenance hazard. Scope it to the files the script wrote.
+- **FM6. Truncated file hashes (notes.md:51).** "mine 0f6558065feb3d9b..." and "4531fa3aab537c41..." are 16 hex digits. Record full SHA-256 values; nobody can verify a prefix against a re-quantized file. The Ollama side is fine (the blob name is the hash).
+- **FM7. No cooldown or interleaving in the script.** Even with FI2 fixed in prose, the script as written reproduces the confound: quantize, then bench immediately. Moving all benches after all quantizes, with the Ollama blobs in the same loop, would make the "mine vs Ollama" rows a real comparison.
+
+## What a skeptic goes after first (follow-up material)
+
+1. FC1. The README attributes a 4-8% prefill change to a block that, according to llama.cpp's own source, llama-bench never loads, and the repo's own bit-identical A/A pair shows 3% swings.
+2. FI2. The "mine vs Ollama" prefill gaps come from runs started seconds after a quantize job and 10 hours after the baselines, and the noisiest row isn't flagged.
+3. FI3. "I can't tell from the files" when the files show a quantizer-rule difference and a different chat template.
