@@ -177,3 +177,21 @@ llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 0 -n 128 -d 0,512,4096 -r 
 ```
 
 [notes.md](notes.md) has the design rationale, hash checks, and full run log.
+
+## Sources
+
+All of these are point-in-time API responses, fetched on 2026-10-31.
+
+- **Qwen publishes no GGUF for these models:** [HF model search, author=Qwen, "GGUF"](https://huggingface.co/api/models?author=Qwen&search=GGUF&limit=100).
+- **Revisions, safetensors sizes and licenses:**
+  - [Qwen3-Coder-30B-A3B-Instruct](https://huggingface.co/api/models/Qwen/Qwen3-Coder-30B-A3B-Instruct?blobs=true)
+  - [Qwen3.8-27B](https://huggingface.co/api/models/Qwen/Qwen3.8-27B?blobs=true)
+- **Per-file LFS SHA-256 values used for the download check**, from the HF revision API:
+  - [Coder @ b2cff646](https://huggingface.co/api/models/Qwen/Qwen3-Coder-30B-A3B-Instruct/revision/b2cff646eb4bb1d68355c01b18ae02e7cf42d120?blobs=true)
+  - [27B @ 1d4bf0f2](https://huggingface.co/api/models/Qwen/Qwen3.8-27B/revision/1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0?blobs=true)
+- **Flash-Next size and revision:**
+  - [file tree](https://huggingface.co/api/models/Qwen/Qwen3.8-Flash-Next/tree/main)
+  - [revision and safetensors metadata](https://huggingface.co/api/models/Qwen/Qwen3.8-Flash-Next?expand[]=safetensors&expand[]=sha)
+- **Homebrew llama.cpp 0.8.0 builds revision 8642541b:** [formulae.brew.sh](https://formulae.brew.sh/api/formula/llama.cpp.json), field `urls.stable.revision`.
+- **Latest PyPI versions:** [mlx](https://pypi.org/pypi/mlx/json) and [mlx-lm](https://pypi.org/pypi/mlx-lm/json).
+- **Converter source:** [ggml-org/llama.cpp](https://github.com/ggml-org/llama.cpp), tag `v0.8.0`.
