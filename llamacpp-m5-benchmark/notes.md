@@ -20,7 +20,7 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 ### Dedupe
 
 - `1194192c` (qwen3-coder:30b), `2bb22714` (qwen3.8:27b-q8_0), `0ed271ff` (GPT-OSS-120B HauhauCS, two manifest names) each appear in two stores/manifests -- run once.
-- Qwen3.8-Flash-Next UD-Q3_K_XL: HF split shard 2 SHA-256 = `7d230e7c...` = the Ollama blob. Same bytes. Used the HF copy because llama.cpp needs the `-0000N-of-00003` split filenames to find the other shards.
+- Qwen3.8-Flash-Next UD-Q3_K_XL: I hashed HF shard 2 (`7d230e7c...` = the Ollama blob); the adversarial reviewer hashed all three, and they match `f2ef4328...`, `7d230e7c...`, `21d4f90f...`, the same digests the Ollama manifest and `../stock-qwen-m5-benchmark/notes.md:40` list. Same bytes. Used the HF copy because llama.cpp needs the `-0000N-of-00003` split filenames to find the other shards.
 - `nightly-bench-d5808e5874e660a8` Ollama blob (`bd0110e9...`) is Ollama's import of `mac-benchmarks/downloads/gemma-4-31B-it-Q8_0.gguf` (SHA-256 `d5808e58...`, unsloth, see `../mac-model-benchmarks/gemma-import.json`). Same byte size (32,635,677,632) but different hash, both report `general.name = Gemma-4-31B-It`, Q8_0. Benchmarked the verified original download only. Resolved: `cmp -l` gives 15,911 differing bytes at offsets 15,765,043-15,784,340; parsing the GGUF header puts tensor data at 15,834,176 (alignment 32). All differences are in the KV metadata; the reviewer reports two reordered keys. Weights are identical. The store also holds blob `sha256-d5808e58…`, a byte-identical copy of the download.
 
 ### Load test (`llama-bench -p 32 -n 8 -r 1`)
