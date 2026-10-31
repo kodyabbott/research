@@ -35,7 +35,7 @@ Every figure is a median of 5 timed trials after a warmup, in tok/s. Commands:
 | | prefill 4096 | **5,310** | 2,463 (ub 512) / 3,455 (ub 2048) | MLX 2.2x / 1.5x |
 | | gen @ 512 | 70.6 | **74.7** | llama.cpp +6% |
 | | gen @ 4096 | 67.0 | **68.7** | llama.cpp +3% |
-| Qwen3.8-27B | prefill 512 | 754 | 764 (ub 512) / 733 (ub 2048) | ≈ |
+| Qwen3.8-27B | prefill 512 | 754 | 764 (ub 512) / 733 (ub 2048) | ≈ as measured; MLX ~17% after adjustment (below) |
 | | prefill 4096 | **939** | 658 (ub 512) / 623 (ub 2048) | MLX 1.4x |
 | | gen @ 512 | 9.20 | **10.07** | llama.cpp +9% |
 | | gen @ 4096 | 9.18 | **9.67** | llama.cpp +5% |
@@ -53,9 +53,9 @@ At depth 0, llama.cpp's tg128 is 75.2 for Coder and 10.09 for the 27B. MLX has n
 
 The adjustment is an estimate, not a measurement. Its effect is largest for the 27B at 512 tokens, where one generation step is about 16% of the measured prefill time. On this adjustment, the 27B's "≈" at 512 is really an MLX lead of about 17% over llama.cpp's default-batch 764. MLX's generation figure has a matching small bias: 128 tokens over 127 timed steps, so it overstates MLX by about 0.8%. That makes the llama.cpp generation leads slightly conservative.
 
-**Batch size matters for prefill.** llama-bench defaults to `n_ubatch = 512`, while `mlx_lm.benchmark` defaults to `--prefill-step-size 2048` (`mlx_lm/benchmark.py:65-67` in the installed package). For Coder, matching MLX's step size (`-b 2048 -ub 2048`) raised llama.cpp's 4,096-token prefill from 2,463 to 3,455 tok/s. MLX still leads, but by 1.5x instead of 2.2x. For the 27B, the larger micro-batch made no difference (658 vs 623). Raw files are `runs/llamacpp-0.8.0/*-pp.json` and `*-pp-ub2048.json`.
+**Batch size matters for prefill.** llama-bench defaults to `n_ubatch = 512`, while `mlx_lm.benchmark` defaults to `--prefill-step-size 2048` (`mlx_lm/benchmark.py:65-67` in the installed package). For Coder, matching MLX's step size (`-b 2048 -ub 2048`) raised llama.cpp's 4,096-token prefill from 2,463 to 3,455 tok/s. MLX still leads, but by 1.5x instead of 2.2x. For the 27B, the larger micro-batch made it 4-5% slower: 764 → 733 at 512 tokens, and 658 → 623 at 4,096. Raw files are `runs/llamacpp-0.8.0/*-pp.json` and `*-pp-ub2048.json`. Coder's 512-token prefill also rose 10% with `-ub 2048` (2,628 → 2,901). A 512-token prompt fits in one micro-batch either way, so I expected no change and have not explained it.
 
-I have not profiled why MLX's Coder prefill nearly doubles from 512 to 4,096 tokens (2,625 → 5,310) while llama.cpp's barely moves.
+From 512 to 4,096 tokens, MLX's Coder prefill rises 2.0x (2,625 → 5,310). llama.cpp's falls 6% at ub 512 (2,628 → 2,463) and rises 19% at ub 2048 (2,901 → 3,455). I have not profiled why.
 
 ## BF16 vs the quantized files, both in llama.cpp 0.8.0
 
