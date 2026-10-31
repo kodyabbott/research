@@ -68,7 +68,11 @@ The quantized rows come from Ollama's blobs ([runs/llamacpp-0.8.0](runs/llamacpp
 | Qwen3.8-27B | BF16 (Qwen) | 54.6 | 764 | 658 | 10.1 |
 | | Q8_0 (Ollama) | 29.0 | 813 | 717 | 18.9 |
 
-BF16's generation slowdown (2.0x for Coder, 1.9x for the 27B) roughly tracks the file-size ratio (3.3x and 1.9x). Generation on Apple silicon is largely memory-bandwidth-bound. For the MoE Coder, only the active experts are read per token, so the file-size ratio overstates the bytes actually read. This throughput benchmark does not measure the quality difference between BF16 and the quantized files.
+BF16 generates 2.1x slower for Coder (154.4 / 75.2) and 1.9x slower for the 27B (18.9 / 10.1).
+
+The dense 27B reads every weight for each generated token. Multiplying file size by tok/s gives the same effective rate for both precisions: 54.6 GB × 10.09 ≈ 551 GB/s for BF16, and 29.0 GB × 18.9 ≈ 548 GB/s for Q8_0. So its generation is memory-bandwidth-bound, and the slowdown equals the size ratio.
+
+Coder is a mixture-of-experts model, and both of its files read the same active experts per token. Its bytes per token should therefore scale by roughly the 3.3x file-size ratio, but generation slowed only 2.1x. That suggests Q4_K_M generation is limited by something besides bandwidth, possibly dequantization or expert routing. I did not profile it. This throughput benchmark does not measure the quality difference between BF16 and the quantized files.
 
 ## llama.cpp 0.7.0 → 0.8.0 on the existing GGUFs
 
