@@ -56,7 +56,7 @@ llama-bench labels the GPT-OSS file `BF16`, but that is only the GGUF's file-typ
 
 - Throughput only. No quality, coding, or chat-template tests were run, and llama-bench does not apply chat templates or thinking modes.
 - Generation is measured from an empty context; speed at long context depth (`-d`) was not tested.
-- This was an interactive desktop session, not an isolated host. One pass, run once.
+- This was an interactive desktop session, not an isolated host. One pass, run once. I checked that `ollama ps` showed no loaded model before the pass, but did not save that output, and recorded no thermal or fan state.
 - The `nightly-bench-d5808e5874e660a8` Ollama blob (`bd0110e9…`) is Ollama's import of the Gemma download benchmarked above. Their hashes differ, but all 15,911 differing bytes sit at offsets 15,765,043-15,784,340, before tensor data starts at 15,834,176. So the weights are identical and only the metadata section changed. A third byte-identical copy of the download also sits in that store as blob `d5808e58…`. Only the verified original was run.
 
 ## Reproduce
