@@ -46,5 +46,5 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 - Ollama comparison: same blobs. Gen tok/s from `../stock-qwen-m5-benchmark/README.md:33,35` (0.34.4, thinking off) and `../mac-model-benchmarks/README.md:30` (0.32.13). Different timing boundary, so this is indicative only.
 - llama-bench reports the GPT-OSS-120B file type as BF16, but the Ollama tag says MXFP4. Did not inspect tensor types.
 - Removed the "A5.1B" active-param label I had put in models.tsv from memory -- unsourced.
-- README banner: dropped the model name from the template; I could not verify which model served this session.
+- README banner: Kody confirmed the session model is Claude Opus 5.5 (medium effort); banner updated.
 - Verified Ollama runs used the same bytes: mac-model-benchmarks/runs/20260922-qwen.json:1503 (Modelfile FROM blob 1194192c); stock-qwen-m5-benchmark/notes.md:14,40 (2bb22714; Flash-Next shards f2ef4328/7d230e7c/21d4f90f). Fixed README headline: Flash-Next ran from the HF split copy, not the Ollama blobs.

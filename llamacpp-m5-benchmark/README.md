@@ -2,7 +2,7 @@
 
 <!-- AI-ASSISTED-NOTE -->
 > [!NOTE]
-> This is an AI-assisted research report. Research was conducted collaboratively using Claude Code (Anthropic). For more information, see the [main research repository](https://github.com/kodyabbott/research).
+> This is an AI-assisted research report. Research was conducted collaboratively using Claude Code (Anthropic, Claude Opus 5.5). For more information, see the [main research repository](https://github.com/kodyabbott/research).
 <!-- /AI-ASSISTED-NOTE -->
 
 Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified memory, macOS 27.2 (26B123), AC power. Homebrew llama.cpp 0.7.0 (build 11669, commit 620d2225c), Metal backend. Kody asked whether the models already downloaded here run in llama.cpp, and to benchmark his three Qwen models. I took those to be the three in the newest Ollama store (`model-cache/pi-ollama`).
