@@ -7,7 +7,7 @@
 
 Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of unified memory, running macOS 27.2 (26B123) on AC power. This follows up [../llamacpp-m5-benchmark](../llamacpp-m5-benchmark/), which ran Ollama's quantized copies. Kody asked to download the stock models from Qwen directly, run them unquantized in BF16, and compare MLX against llama.cpp.
 
-**Result.** On the same BF16 weights, llama.cpp generates tokens 3-9% faster than MLX on both models. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.4x faster on Qwen3.8-27B. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
+**Result.** On the same BF16 weights, llama.cpp generates tokens 5-9% faster than MLX. The one exception is Coder at 4,096 context, where its 3% lead is within run noise. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.4x faster on Qwen3.8-27B. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
 
 ## Setup
 
