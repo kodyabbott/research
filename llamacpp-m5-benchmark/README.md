@@ -13,13 +13,13 @@ Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified mem
 
 `llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. llama-bench runs a warmup pass by default (`--no-warmup` skips it), yet the first timed repetition still sometimes differs from the rest; for every row here except GPT-OSS-120B, mean and median are within 3%. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
 
-| Model (Ollama name) | llama.cpp arch / quant | File GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
+| Model (Ollama name) | Arch (llama.cpp) / quant (artifact name) | File GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
 |---|---|---:|---:|---:|---:|---:|
 | `qwen3-coder:30b` | qwen3moe 30B.A3B, Q4_K_M | 18.6 | 30.5B | 3591 ± 18 | 2914 ± 5 | **154.4 ± 0.1** |
 | `qwen3.8-flash-next-ud-q3kxl` | qwen4exp A3B, UD-Q3_K_XL | 90.0 | 176.9B | 960 ± 53 | 913 ± 44 | **49.2 ± 0.1** |
 | `qwen3.8:27b-q8_0` | qwen35 27B dense, Q8_0 | 29.0 | 27.3B | 814 ± 8 | 700 ± 8 | **19.0 ± 0.1** |
 
-Arch strings and parameter counts are what llama-bench reports from the GGUF ([raw runs](runs/)). Both MoE models use only a small slice of their parameters per token, which is why they generate far faster than the dense 27B even though they are larger on disk. Qwen3-Coder activates about 3B. llama.cpp labels Flash-Next `A3B`, but its model card says "125B with 6B activated" (quoted in [stock-qwen notes.md:42](../stock-qwen-m5-benchmark/notes.md#L42)). Flash-Next is 90 GB, under Metal's reported recommended working set (`recommendedMaxWorkingSetSize = 115448.73 MB` in [its log](runs/qwen3.8-flash-next-ud-q3kxl.log)). All runs requested every layer on the GPU (`-ngl 99`), but the logs record only the Metal startup lines, not buffer placement. I cannot confirm that no Flash-Next weights fell back to CPU memory.
+Arch strings and parameter counts are what llama-bench reports from the GGUF ([raw runs](runs/)). Quant labels are the artifact names; llama-bench itself reports `Q3_K - Medium` for Flash-Next and `BF16` for GPT-OSS-120B. Both MoE models use only a small slice of their parameters per token, which is why they generate far faster than the dense 27B even though they are larger on disk. Qwen3-Coder activates about 3B. llama.cpp labels Flash-Next `A3B`, but its model card says "125B with 6B activated" (quoted in [stock-qwen notes.md:42](../stock-qwen-m5-benchmark/notes.md#L42)). Flash-Next is 90 GB, under Metal's reported recommended working set (`recommendedMaxWorkingSetSize = 115448.73 MB` in [its log](runs/qwen3.8-flash-next-ud-q3kxl.log)). All runs requested every layer on the GPU (`-ngl 99`), but the logs record only the Metal startup lines, not buffer placement. I cannot confirm that no Flash-Next weights fell back to CPU memory.
 
 ### Against the earlier Ollama runs of the same files
 
@@ -35,7 +35,7 @@ The model bytes are identical. The Sep 22 Qwen3-Coder run's recorded Modelfile p
 
 Same command, run in the same pass.
 
-| Model | llama.cpp arch / quant | File GB | pp512 | pp4096 | tg128 |
+| Model | Arch (llama.cpp) / quant (artifact name) | File GB | pp512 | pp4096 | tg128 |
 |---|---|---:|---:|---:|---:|
 | Qwen3.6-35B-A3B HauhauCS (uncensored) | qwen35moe 35B.A3B Q4_K_M | 21.2 | 3317 ± 11 | 3118 ± 58 | 130.6 ± 1.2 |
 | Qwen3.8-27B Ultra Heretic (llmfan46) | qwen35 27B Q8_0 | 30.5 | 815 ± 4 | 681 ± 36 | 18.2 ± 0.0 |
