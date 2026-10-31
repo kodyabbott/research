@@ -17,6 +17,7 @@ log "... exit $?"
 log "bench 27B BF16 no-mtp"
 llama-bench -m $G/Qwen3.8-27B-BF16-nomtp.gguf $BENCH -p 512,4096 -n 0 \
   > $OUT/qwen3.8-27b-bf16-nomtp-pp.json 2> $OUT/qwen3.8-27b-bf16-nomtp-pp.log < /dev/null
+log "... pp exit $?"
 llama-bench -m $G/Qwen3.8-27B-BF16-nomtp.gguf $BENCH -p 0 -n 128 -d 0,512,4096 \
   > $OUT/qwen3.8-27b-bf16-nomtp-tg.json 2> $OUT/qwen3.8-27b-bf16-nomtp-tg.log < /dev/null
 log "... exit $?"
@@ -32,5 +33,6 @@ for src in Qwen3-Coder-30B-A3B-Instruct Qwen3.8-27B; do
     log "... exit $?"
   done
 done
+# Redacts home paths in every run file, including earlier runs (idempotent).
 sed -i '' "s#$HOME#/Users/<user>#g" runs/*.log $OUT/*.json $OUT/*.log
 log "all done"
