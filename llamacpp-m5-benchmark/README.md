@@ -11,7 +11,7 @@ Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified mem
 
 ## The three Qwen models
 
-`llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
+`llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. llama-bench runs no warmup pass, so the first repetition is sometimes faster or slower than the rest; for every row here except GPT-OSS-120B, mean and median are within 3%. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
 
 | Model (Ollama name) | llama.cpp arch / quant | File GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
 |---|---|---:|---:|---:|---:|---:|
@@ -23,11 +23,11 @@ Arch strings and parameter counts are what llama-bench reports from the GGUF ([r
 
 ### Against the earlier Ollama runs of the same files
 
-| Model | llama.cpp tg128 | Ollama gen tok/s | Ollama source |
+| Model | llama.cpp tg128, median of 5 | Ollama gen tok/s, median of 3 | Ollama source |
 |---|---:|---:|---|
 | Qwen3-Coder 30B | 154.4 | 136.32 (0.32.13) | [mac-model-benchmarks/README.md:30](../mac-model-benchmarks/README.md) |
 | Qwen3.8-Flash-Next | 49.2 | 50.05 (0.34.4, thinking off) | [stock-qwen-m5-benchmark/README.md:35](../stock-qwen-m5-benchmark/README.md) |
-| Qwen3.8-27B | 19.0 | 18.83 (0.34.4, thinking off) | [stock-qwen-m5-benchmark/README.md:33](../stock-qwen-m5-benchmark/README.md) |
+| Qwen3.8-27B | 18.9 | 18.83 (0.34.4, thinking off) | [stock-qwen-m5-benchmark/README.md:33](../stock-qwen-m5-benchmark/README.md) |
 
 The model bytes are identical. The Sep 22 Qwen3-Coder run's recorded Modelfile points at blob `1194192c…` ([run record](../mac-model-benchmarks/runs/20260922-qwen.json), line 1503). The stock-qwen notes record blob `2bb22714…` for the 27B and Flash-Next shards `f2ef4328…`, `7d230e7c…`, `21d4f90f…` ([notes.md:14, :40](../stock-qwen-m5-benchmark/notes.md)). Those are the same files llama.cpp read here. The measurements are not identical: Ollama's numbers are `eval_count / eval_duration` on a ~100-word chat response with the chat template applied, while llama-bench times 128 raw tokens with no template. Prefill is not compared because the Ollama ingest test used a ~7,000-token prompt and llama-bench used 512 and 4096 tokens. The takeaway: on generation speed, llama.cpp is not meaningfully faster than Ollama for the Qwen3.8 models on this Mac. Prefill was not compared. The Qwen3-Coder gap is suggestive at most, given the different Ollama version (0.32.13), timing boundary, and OS: the Ollama runs were on macOS 26.5 (Sep 22) and 27.0 (Sep 29-30); these runs are on 27.2.
 
@@ -42,7 +42,7 @@ Same command, run in the same pass.
 | Gemma 4 31B-it (unsloth) | gemma4 31B Q8_0 | 32.6 | 696 ± 5 | 560 ± 14 | 16.4 ± 0.0 |
 | Gemma 4 31B Heretic (llmfan46) | gemma4 31B Q8_0 | 32.6 | 693 ± 6 | 547 ± 24 | 16.3 ± 0.0 |
 | Qwen3-Coder-Next abliterated (bartowski) | qwen3next 80B.A3B Q4_K_M | 48.6 | 2077 ± 12 | 2020 ± 50 | 97.3 ± 0.1 |
-| GPT-OSS-120B HauhauCS | gpt-oss 120B, MXFP4 (reported as BF16) | 65.4 | 1562 ± 245 | 1457 ± 37 | 76.1 ± 2.9 |
+| GPT-OSS-120B HauhauCS | gpt-oss 120B, MXFP4 (reported as BF16) | 65.4 | 1562 ± 245 (median 1441) | 1457 ± 37 | 76.1 ± 2.9 (median 74.6) |
 
 llama-bench labels the GPT-OSS file `BF16`, but that is only the GGUF's file-type field. The loader's per-tensor count (`llama-bench -v`) is 108 `mxfp4`, 146 `bf16`, and 433 `f32` tensors, so the expert weights are MXFP4, matching the Ollama tag `hf.co/HauhauCS/GPTOSS-120B-Uncensored-HauhauCS-Aggressive/MXFP4`.
 
