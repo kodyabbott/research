@@ -88,7 +88,7 @@ Flash-Next's prefill medians rose 11-13%, but the 0.7.0 baseline was the noisies
 
 ## Not in BF16: Flash-Next
 
-Qwen3.8-Flash-Next's BF16 safetensors total 360.0 GB, nearly three times this Mac's 128 GB of memory, so I skipped it.
+Qwen3.8-Flash-Next's BF16 safetensors total 360.0 GB (360,000,192,888 bytes, the sum of the `.safetensors` file sizes in `Qwen/Qwen3.8-Flash-Next` at revision `de4b8e4d43b917e7706784d8bb445c9af86a3540`, per the Hugging Face tree API, queried 2026-10-31), nearly three times this Mac's 128 GB of memory, so I skipped it.
 
 ## Caveats
 
