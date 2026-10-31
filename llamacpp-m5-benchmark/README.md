@@ -5,7 +5,7 @@
 > This is an AI-assisted research report. Research was conducted collaboratively using Claude Code (Anthropic). For more information, see the [main research repository](https://github.com/kodyabbott/research).
 <!-- /AI-ASSISTED-NOTE -->
 
-Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified memory, macOS 27.2 (26B123), AC power. Homebrew llama.cpp 0.7.0 (build 11669, commit 620d2225c), Metal backend. Kody asked whether the models already downloaded here run in llama.cpp, and to benchmark the three Qwen models, which come from the newest Ollama store (`model-cache/pi-ollama`).
+Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified memory, macOS 27.2 (26B123), AC power. Homebrew llama.cpp 0.7.0 (build 11669, commit 620d2225c), Metal backend. Kody asked whether the models already downloaded here run in llama.cpp, and to benchmark his three Qwen models. I took those to be the three in the newest Ollama store (`model-cache/pi-ollama`).
 
 **Result.** Yes. All three Qwen models load directly from their Ollama blob files with no conversion. Qwen3-Coder 30B generates at 154 tok/s, Qwen3.8-Flash-Next at 49 tok/s, and Qwen3.8-27B at 19 tok/s. For the two Qwen3.8 models, llama.cpp's generation speed matches the earlier Ollama 0.34.4 runs to within 2%. Qwen3-Coder ran 13% faster than the Sep 22 Ollama 0.32.13 figure, but the two numbers are timed differently (see caveats).
 
