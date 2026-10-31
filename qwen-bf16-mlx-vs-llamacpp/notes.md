@@ -31,3 +31,4 @@ Licenses: Apache-2.0 for both (HF `cardData.license`).
 
 - llama.cpp 0.8.0 re-run of the three existing Qwen GGUFs (Ollama Q4_K_M Coder, Ollama Q8_0 27B, Unsloth Flash-Next UD-Q3_K_XL), same command as the 0.7.0 report: `-ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`. Ran after the downloads finished, to avoid I/O noise.
 - Result (medians of 5, 0.7.0 from `../llamacpp-m5-benchmark/runs/` vs 0.8.0 from `runs/llamacpp-0.8.0/`): Coder Q4_K_M and 27B Q8_0 unchanged within ~3% (tg128 154.4 -> 154.4, 18.9 -> 18.9). Flash-Next UD-Q3_K_XL pp512 933.5 -> 1056.6 (+13.2%), pp4096 887.3 -> 987.6 (+11.3%), tg128 49.2 -> 50.5 (+2.6%). One pass each; I have not traced which 0.8.0 change is responsible.
+- Download integrity: all 16 (Coder) and 19 (27B) LFS files match the SHA-256 values from the HF API at the pinned revisions (`shasum -a 256 -c`, 0 mismatches).
