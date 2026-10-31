@@ -41,3 +41,9 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 - Interactive desktop session, not an isolated host.
 
 ## Log
+- 2026-10-31 03:40-03:49: full pass, all 9 models exit 0 (`runs/progress.log`). Full pass took ~9 min.
+- Kody clarified mid-run: the target is the three Qwen models in `pi-ollama` (qwen3-coder:30b, qwen3.8:27b-q8_0, qwen3.8-flash-next-ud-q3kxl). All three were in the pass; the README leads with them, the rest go in the appendix.
+- Ollama comparison: same blobs. Gen tok/s from `../stock-qwen-m5-benchmark/README.md:33,35` (0.34.4, thinking off) and `../mac-model-benchmarks/README.md:30` (0.32.13). Different timing boundary, so this is indicative only.
+- llama-bench reports the GPT-OSS-120B file type as BF16, but the Ollama tag says MXFP4. Did not inspect tensor types.
+- Removed the "A5.1B" active-param label I had put in models.tsv from memory -- unsourced.
+- README banner: dropped the model name from the template; I could not verify which model served this session.
