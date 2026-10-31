@@ -7,7 +7,7 @@
 
 Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of unified memory, running macOS 27.2 (26B123) on AC power. This follows up [../llamacpp-m5-benchmark](../llamacpp-m5-benchmark/), which ran Ollama's quantized copies. Kody asked to download the stock models from Qwen directly, run them unquantized in BF16, and compare MLX against llama.cpp.
 
-**Result.** On the same BF16 weights, llama.cpp generates tokens 5-9% faster than MLX. The one exception is Coder at 4,096 context, where its 3% lead is within run noise. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.4x faster on Qwen3.8-27B. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
+**Result.** On the same BF16 weights, llama.cpp generates tokens 5-9% faster than MLX. The one exception is Coder at 4,096 context, where its 3% lead is within run noise. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.3-1.4x faster on Qwen3.8-27B. The 1.3x is with the MTP layer removed from the GGUF to match MLX. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
 
 ## Setup
 
@@ -57,6 +57,48 @@ The adjustment is an estimate, not a measurement. Its effect is largest for the 
 
 From 512 to 4,096 tokens, MLX's Coder prefill rises 2.0x (2,625 → 5,310). llama.cpp's falls 6% at ub 512 (2,628 → 2,463) and rises 19% at ub 2048 (2,901 → 3,455). I have not profiled why.
 
+## Follow-up: the 27B without its MTP layer
+
+The first 27B GGUF kept Qwen's MTP layer, which mlx-lm drops (see caveats). I reconverted it with `--no-mtp`, which gave 851 tensors instead of 866 and 53.8 GB instead of 54.6 GB, and re-ran the same two llama-bench commands. Figures are medians of 5, in tok/s.
+
+| 27B BF16, llama.cpp | prefill 512 | prefill 4096 | gen @ 0 | gen @ 512 | gen @ 4096 |
+|---|---:|---:|---:|---:|---:|
+| with MTP layer | 764 | 658 | 10.09 | 10.07 | 9.67 |
+| without (`--no-mtp`) | 793 | 709 | 9.93 | 10.02 | 9.88 |
+| MLX (drops MTP) | 754 | 939 | -- | 9.20 | 9.18 |
+
+Dropping the layer sped up llama.cpp's prefill by 4% at 512 tokens and 8% at 4,096. Generation moved within the noise seen elsewhere (-2% to +2%). I have not checked in the source why the MTP block costs prefill time but not generation time. Without the layer, the 27B comparison with MLX becomes:
+
+- **Generation:** llama.cpp is 9% faster at 512 context and 8% faster at 4,096.
+- **4,096-token prefill:** MLX is 1.3x faster.
+
+Raw files are `runs/llamacpp-0.8.0/qwen3.8-27b-bf16-nomtp-*.json` and [the conversion log](runs/convert-Qwen3.8-27B-nomtp.log).
+
+## Follow-up: quantizing Qwen's BF16 myself
+
+I quantized each BF16 GGUF to Q8_0 and Q4_K_M with Homebrew `llama-quantize` 0.8.0, using no importance matrix ([run_followups.sh](run_followups.sh)). The 27B quants were made from the GGUF that keeps the MTP layer, which matches the layout of Ollama's file. Each quant then ran through the earlier report's benchmark command, `llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`. Figures are medians of 5, in tok/s.
+
+| Model | Quant | Source | Tensor GB | pp512 | pp4096 | tg128 |
+|---|---|---|---:|---:|---:|---:|
+| Coder 30B-A3B | Q8_0 | mine | 32.5 | 3,611 | 2,916 | 115.8 |
+| | Q4_K_M | mine | 18.6 | 3,169 | 2,558 | 153.9 |
+| | Q4_K_M | Ollama | 18.6 | 3,560 | 2,908 | 154.4 |
+| Qwen3.8-27B | Q8_0 | mine | 29.0 | 818 | 693 | 18.8 |
+| | Q8_0 | Ollama | 29.0 | 813 | 717 | 18.9 |
+| | Q4_K_M | mine | 16.8 | 626 | 626 | 26.5 |
+
+**Ollama's `qwen3.8:27b-q8_0` is a plain Q8_0 of Qwen's official weights.** Its file hash differs from mine, but all 866 tensors are bit-identical. I checked by reading every tensor with llama.cpp's `gguf-py` and comparing SHA-256 hashes. Only the metadata differs.
+
+**Ollama's `qwen3-coder:30b` is not the same file as my Q4_K_M:**
+
+- All 579 tensor names match, and 577 have the same quant type.
+- Only the 241 F32 tensors are bit-identical. The 338 quantized tensors hold different values.
+- Neither file records an imatrix key.
+
+I can't tell from the files whether the difference comes from a different source revision, a different llama.cpp version, or a different quantization method. Generation speed is the same (153.9 vs 154.4 tok/s). My file's prefill was slower, but its 512-token run was noisy (6.8% standard deviation), and I didn't re-run it.
+
+My own Q4_K_M 27B, which Ollama doesn't ship, generates at 26.5 tok/s, 1.4x the Q8_0. Prefill drops to 626 tok/s at both lengths. Coder at Q8_0 generates at 116 tok/s. This benchmark measures neither quant's quality loss.
+
 ## BF16 vs the quantized files, both in llama.cpp 0.8.0
 
 The quantized rows come from Ollama's blobs ([runs/llamacpp-0.8.0](runs/llamacpp-0.8.0/)). These numbers come from the same llama.cpp build on the same machine on the same day, so they are a cleaner comparison than the cross-runtime Ollama figures in the earlier report. Figures are medians of 5.
@@ -95,7 +137,7 @@ Qwen3.8-Flash-Next's BF16 safetensors total 360.0 GB (360,000,192,888 bytes, the
 - **Throughput only.** I ran no output-quality or chat-template tests. Both tools time raw token streams with no template applied.
 - **Flags have no exact equivalents.** llama.cpp ran with flash attention (`-fa 1`), and MLX has no matching flag. The two tools also define their prompt and generation timing boundaries in their own code. They line up in structure, but the code is not identical.
 - **Conversion warning.** For the 27B, transformers 4.57.6 does not recognise the `qwen3_5` architecture. The converter warned about this, read `config.json` directly, and finished with exit code 0. It also logged `Unknown RoPE type: default` and wrote rope scaling type NONE with mrope sections `[11, 11, 10, 0]`. I have not checked whether that matches what MLX uses. I have not compared the GGUF's outputs against MLX's token-for-token.
-- **Extra tensors.** Qwen3.8-27B's checkpoint also contains a vision tower and an MTP (multi-token prediction) layer. mlx-lm drops both on load (`sanitize` in `mlx_lm/models/qwen3_5.py`, lines 354 and 432-435). The GGUF leaves out the vision tower but keeps the MTP layer, as block 64 with `nextn` tensors (15 log lines in the [27B log](runs/convert-Qwen3.8-27B.log)), because I did not pass `--no-mtp`. So the 54.6 GB GGUF holds weights that MLX never loads. Ollama's Q8_0 27B reports the same parameter count, 27,320,697,856 in both llama-bench JSONs, so it carries the block too, and the BF16-vs-Q8_0 comparison is like for like. I have not checked whether llama-bench evaluates that block when generating; if it does, the block would slow llama.cpp's 27B generation against MLX, not speed it up.
+- **Extra tensors.** Qwen3.8-27B's checkpoint also contains a vision tower and an MTP (multi-token prediction) layer. mlx-lm drops both on load (`sanitize` in `mlx_lm/models/qwen3_5.py`, lines 354 and 432-435). The GGUF leaves out the vision tower but keeps the MTP layer, as block 64 with `nextn` tensors (15 log lines in the [27B log](runs/convert-Qwen3.8-27B.log)), because I did not pass `--no-mtp`. So the 54.6 GB GGUF holds weights that MLX never loads. Ollama's Q8_0 27B reports the same parameter count, 27,320,697,856 in both llama-bench JSONs, so it carries the block too, and the BF16-vs-Q8_0 comparison is like for like. A `--no-mtp` reconversion answers what the block costs: about 4-8% of llama.cpp's prefill, and nothing measurable in generation (see the follow-up section).
 - **Test conditions.** Each configuration ran as a single invocation, in an interactive desktop session, with no thermal state recorded. The MLX and llama.cpp runs were back to back, not interleaved.
 - **Spread and drift.** Within each invocation, the standard deviation was at most 2.4% of the mean in every llama.cpp BF16 row except one: the 27B's 4,096-token prefill at `-ub 2048`, at 4.1%. Two of the longer runs decline steadily across trials, which looks like thermal or sustained-load decline, though I didn't record thermal state:
   - llama.cpp, 27B gen @ 4096: 10.03 → 9.50 tok/s
@@ -128,6 +170,10 @@ llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 512,4096 -n 0 -b 2048 -ub 
 
 ```bash
 llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 0 -n 128 -d 0,512,4096 -r 5 -o json
+```
+
+```bash
+./run_followups.sh   # --no-mtp 27B and the Q8_0 / Q4_K_M quants
 ```
 
 [notes.md](notes.md) has the design rationale, hash checks, and full run log.
