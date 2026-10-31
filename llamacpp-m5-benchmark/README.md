@@ -11,7 +11,7 @@ Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified mem
 
 ## The three Qwen models
 
-`llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. llama-bench runs no warmup pass, so the first repetition is sometimes faster or slower than the rest; for every row here except GPT-OSS-120B, mean and median are within 3%. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
+`llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. llama-bench runs a warmup pass by default (`--no-warmup` skips it), yet the first timed repetition still sometimes differs from the rest; for every row here except GPT-OSS-120B, mean and median are within 3%. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
 
 | Model (Ollama name) | llama.cpp arch / quant | File GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
 |---|---|---:|---:|---:|---:|---:|
