@@ -1,0 +1,33 @@
+# Notes -- official Qwen BF16: MLX vs llama.cpp on the M5 Max
+
+Question (Kody, 2026-10-31): download the stock Qwen models from Qwen directly instead of Ollama, run BF16, and compare MLX against llama.cpp on the same weights. Follow-up to [../llamacpp-m5-benchmark](../llamacpp-m5-benchmark/).
+
+## Why this design
+
+- Qwen publishes no GGUF for Qwen3-Coder-30B-A3B or Qwen3.8 (HF API search of `author=Qwen`, 2026-10-31: GGUF repos only for Qwen2.5-Coder sizes and Qwen3-Coder-Next). It does publish BF16 safetensors.
+- MLX loads the safetensors directly. llama.cpp needs GGUF, so I convert with `convert_hf_to_gguf.py --outtype bf16`, which re-packages the weights without quantizing them.
+- Same bytes in both runtimes = the first comparison in this repo where only the runtime changes.
+- Qwen3.8-Flash-Next is excluded: BF16 is 360.0 GB of safetensors, far over the 128 GB of RAM.
+
+## Environment
+
+- MacBook Pro M5 Max, 128 GB, macOS 27.2 (26B123), AC power.
+- llama.cpp upgraded with `brew upgrade llama.cpp`: 0.7.0 -> 0.8.0, ggml 0.27.0 -> 0.28.0 (`~/Documents/Codex/model-cache/qwen-official/brew-upgrade.log`). `llama-bench --version`: 0.8.0, build 11960, commit 8642541b2 (`runs/llamacpp-0.8.0/version.txt`).
+- Converter source: `git clone --depth 1 --branch v0.8.0` -> HEAD `8642541b255bfb5dc39cd351a178be09013a55d6`, the same revision the Homebrew formula builds (formulae.brew.sh API `urls.stable.revision`).
+- MLX: planned `mlx==0.32.4`, `mlx-lm==0.32.2` (latest on PyPI 2026-10-31) in a uv venv on Python 3.13.15. Installing PyPI packages was blocked by the auto-mode classifier pending Kody's approval.
+
+## Downloads
+
+Into `~/Documents/Codex/model-cache/qwen-official/hf/`, with `hf download --revision <full sha>`:
+
+| Repo | Revision | model_type | Size on disk |
+|---|---|---|---|
+| Qwen/Qwen3-Coder-30B-A3B-Instruct | b2cff646eb4bb1d68355c01b18ae02e7cf42d120 | qwen3_moe | 57 GiB (61.1 GB of safetensors per API) |
+| Qwen/Qwen3.8-27B | 1d4bf0f2ff6012fd82039f2fa52739d0dd7c60c0 | qwen3_5 | 52 GiB (55.6 GB per API) |
+
+Licenses: Apache-2.0 for both (HF `cardData.license`).
+
+## Log
+
+- llama.cpp 0.8.0 re-run of the three existing Qwen GGUFs (Ollama Q4_K_M Coder, Ollama Q8_0 27B, Unsloth Flash-Next UD-Q3_K_XL), same command as the 0.7.0 report: `-ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`. Ran after the downloads finished, to avoid I/O noise.
+- Result (medians of 5, 0.7.0 from `../llamacpp-m5-benchmark/runs/` vs 0.8.0 from `runs/llamacpp-0.8.0/`): Coder Q4_K_M and 27B Q8_0 unchanged within ~3% (tg128 154.4 -> 154.4, 18.9 -> 18.9). Flash-Next UD-Q3_K_XL pp512 933.5 -> 1056.6 (+13.2%), pp4096 887.3 -> 987.6 (+11.3%), tg128 49.2 -> 50.5 (+2.6%). One pass each; I have not traced which 0.8.0 change is responsible.
