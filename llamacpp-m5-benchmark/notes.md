@@ -27,7 +27,7 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 
 10 unique GGUFs tried, 9 load (Gemma blob/download counted once):
 
-- FAIL `gpt-oss:20b` (Ollama library, blob `e7b273f9`): `unknown model architecture: 'gptoss'`.
+- FAIL `gpt-oss:20b` (Ollama library, blob `e7b273f9`): `unknown model architecture: 'gptoss'`. The original load-test output was not saved; re-ran after review and saved it as `runs/loadtest-ollama-gpt-oss-20b.log` (line 60, exit 1).
   - Read `general.architecture` from the GGUF header: Ollama's library blob says `gptoss`; the HauhauCS 120B GGUF from HF says `gpt-oss` and loads fine. So llama.cpp supports gpt-oss; Ollama's own registry conversion uses a non-upstream arch string.
   - Optional follow-up (not done -- no downloads): `ggml-org/gpt-oss-20b-GGUF` is the upstream conversion.
 - OK: everything else, see `models.tsv`.

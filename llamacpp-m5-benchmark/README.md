@@ -48,7 +48,7 @@ llama-bench labels the GPT-OSS file `BF16`, but that is only the GGUF's file-typ
 
 ## What does not work
 
-- **Ollama's `gpt-oss:20b`** fails with `unknown model architecture: 'gptoss'`. Its GGUF header says `general.architecture = gptoss`; the HauhauCS 120B GGUF says `gpt-oss` and loads. So llama.cpp supports gpt-oss, but Ollama's own registry conversion uses a non-upstream architecture string. The upstream `ggml-org/gpt-oss-20b-GGUF` should work, but I did not download or test it.
+- **Ollama's `gpt-oss:20b`** fails with `unknown model architecture: 'gptoss'` ([log](runs/loadtest-ollama-gpt-oss-20b.log), line 60). Its GGUF header says `general.architecture = gptoss`; the HauhauCS 120B GGUF says `gpt-oss` and loads. So llama.cpp supports gpt-oss, but Ollama's own registry conversion uses a non-upstream architecture string. The upstream `ggml-org/gpt-oss-20b-GGUF` should work, but I did not download or test it.
 - **MLX safetensors** (DeepSeek-V4-Flash, Qwen3-Coder 4-bit MLX, gpt-oss-20b MXFP4-Q8) are a different format and were not tried.
 - **`~/.cache/huggingface/hub`** holds 14 model entries, but they are metadata only (8-80 KB each), with no weights.
 
