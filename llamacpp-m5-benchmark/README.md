@@ -13,7 +13,7 @@ Measured October 31, 2026, on this MacBook Pro: Apple M5 Max, 128 GB unified mem
 
 `llama-bench -ngl 99 -fa 1 -p 512,4096 -n 128 -r 5`: mean ± standard deviation over 5 repetitions. llama-bench runs a warmup pass by default (`--no-warmup` skips it), yet the first timed repetition still sometimes differs from the rest; for every row here except GPT-OSS-120B, mean and median are within 3%. pp = prompt processing (prefill) at 512 and 4096 tokens; tg128 = generation of 128 tokens from an empty context.
 
-| Model (Ollama name) | Arch (llama.cpp) / quant (artifact name) | File GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
+| Model (Ollama name) | Arch (llama.cpp) / quant (artifact name) | Tensor GB | Params | pp512 tok/s | pp4096 tok/s | tg128 tok/s |
 |---|---|---:|---:|---:|---:|---:|
 | `qwen3-coder:30b` | qwen3moe 30B.A3B, Q4_K_M | 18.6 | 30.5B | 3591 ± 18 | 2914 ± 5 | **154.4 ± 0.1** |
 | `qwen3.8-flash-next-ud-q3kxl` | qwen4exp A3B, UD-Q3_K_XL | 90.0 | 176.9B | 960 ± 53 | 913 ± 44 | **49.2 ± 0.1** |
@@ -35,7 +35,7 @@ The model bytes are identical. The Sep 22 Qwen3-Coder run's recorded Modelfile p
 
 Same command, run in the same pass.
 
-| Model | Arch (llama.cpp) / quant (artifact name) | File GB | pp512 | pp4096 | tg128 |
+| Model | Arch (llama.cpp) / quant (artifact name) | Tensor GB | pp512 | pp4096 | tg128 |
 |---|---|---:|---:|---:|---:|
 | Qwen3.6-35B-A3B HauhauCS (uncensored) | qwen35moe 35B.A3B Q4_K_M | 21.2 | 3317 ± 11 | 3118 ± 58 | 130.6 ± 1.2 |
 | Qwen3.8-27B Ultra Heretic (llmfan46) | qwen35 27B Q8_0 | 30.5 | 815 ± 4 | 681 ± 36 | 18.2 ± 0.0 |
