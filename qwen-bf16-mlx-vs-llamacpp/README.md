@@ -15,7 +15,7 @@ Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of u
 |---|---|---|
 | HF repo, revision | `Qwen/Qwen3-Coder-30B-A3B-Instruct` @ `b2cff646…` | `Qwen/Qwen3.8-27B` @ `1d4bf0f2…` |
 | Architecture | qwen3_moe, about 3B active | qwen3_5, dense |
-| BF16 GGUF size | 61.1 GB | 54.7 GB |
+| BF16 GGUF file size | 61.1 GB | 54.7 GB |
 | MLX peak memory | 62.3-62.7 GB | 54.9-57.2 GB |
 
 - **Downloads:** every LFS file was checked against the SHA-256 that Hugging Face publishes for the pinned revision, with 0 mismatches. Full revisions are in [notes.md](notes.md#downloads).
@@ -61,7 +61,7 @@ From 512 to 4,096 tokens, MLX's Coder prefill rises 2.0x (2,625 → 5,310). llam
 
 The quantized rows come from Ollama's blobs ([runs/llamacpp-0.8.0](runs/llamacpp-0.8.0/)). These numbers come from the same llama.cpp build on the same machine on the same day, so they are a cleaner comparison than the cross-runtime Ollama figures in the earlier report. Figures are medians of 5.
 
-| Model | Weights | GB | pp512 | pp4096 | tg128 (depth 0) |
+| Model | Weights | Tensor GB (llama-bench) | pp512 | pp4096 | tg128 (depth 0) |
 |---|---|---:|---:|---:|---:|
 | Qwen3-Coder 30B-A3B | BF16 (Qwen) | 61.1 | 2,628 | 2,463 | 75.2 |
 | | Q4_K_M (Ollama) | 18.6 | 3,560 | 2,908 | 154.4 |
