@@ -115,11 +115,21 @@ I quantized each BF16 GGUF to Q8_0 and Q4_K_M with Homebrew `llama-quantize` 0.8
 
 **Ollama's `qwen3-coder:30b` is not the same file as my Q4_K_M:**
 
-- All 579 tensor names match, and 577 have the same quant type.
-- Only the 241 F32 tensors are bit-identical. The 338 quantized tensors hold different values.
-- Neither file records an imatrix key.
+- **Tensors.** All 579 tensor names match. Only the 241 F32 tensors are bit-identical; the 338 quantized tensors hold different values.
+- **Quant types.** 577 of 579 match. The other two are swapped: `blk.9.ffn_down_exps` and `blk.11.ffn_down_exps` are Q4_K and Q6_K in mine, Q6_K and Q4_K in Ollama's. That points to a different version of llama-quantize's Q4_K_M layer-selection rule, not a different quant scheme.
+- **Metadata.** The files were also made by a different pipeline:
+  - `qwen3moe.feed_forward_length` is 6144 in mine and 5472 in Ollama's.
+  - The embedded chat templates differ: 6,211 characters vs 6,722, opening with different macros.
+  - Mine carries Qwen's `general.sampling.*` defaults. Ollama's carries `general.parameter_count` and `expert_shared_feed_forward_length = 0`.
+- **Importance matrix.** Neither file records an imatrix key, but a missing key does not prove no imatrix was used.
 
-I can't tell from the files whether the difference comes from a different source revision, a different llama.cpp version, or a different quantization method. Generation speed is the same (153.9 vs 154.4 tok/s). My file's prefill was slower, but its 512-token run was noisy (6.8% standard deviation), and I didn't re-run it.
+The different chat template suggests Ollama converted from an earlier revision of Qwen's repo or with an earlier converter. I can't tell which, or whether the tensor values differ for that reason or because of the quantizer version.
+
+**Speed.** Generation speed is the same (153.9 vs 154.4 tok/s). My file's prefill was 11-12% slower, which is larger than the A/A noise above, but the runs were not controlled:
+- Each of my quant benchmarks started 1-2 seconds after `llama-quantize` finished, with no cooldown. The Coder Q4_K_M quantize itself ran for 82 seconds.
+- The Ollama baselines ran about 10.5 hours earlier.
+
+I did not re-run under matched conditions. My 27B Q8_0 4,096-token prefill row is also noisy, with a 6.0% standard deviation and trials falling from 737 to 624.
 
 My own Q4_K_M 27B, which Ollama doesn't ship, generates at 26.5 tok/s, 1.4x the Q8_0. Prefill drops to 626 tok/s at both lengths. Coder at Q8_0 generates at 116 tok/s. This benchmark measures neither quant's quality loss.
 
