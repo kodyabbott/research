@@ -11,7 +11,7 @@ Question (Kody, 2026-10-31): can the models already downloaded on this Mac run i
 
 ## Inventory -- what is on disk
 
-- `~/.cache/huggingface/hub`: 14 `models--*` entries, all 8-40 KB. README/metadata only, no weights. Not usable.
+- `~/.cache/huggingface/hub`: 14 `models--*` entries, all 8-80 KB. README/metadata only, no weights. Not usable.
 - `~/.ollama/models/blobs`: empty.
 - Weights actually live under `~/Documents/Codex/model-cache/`, in per-project Ollama stores (`*/ollama/blobs`), one HF download dir, and MLX safetensors.
 - Ollama model blobs are plain GGUF files (all start with magic `GGUF`), named by SHA-256, so llama.cpp can load them directly by path. Manifests in `*/ollama/manifests` map names to digests.
