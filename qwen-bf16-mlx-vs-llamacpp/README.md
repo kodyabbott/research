@@ -7,7 +7,11 @@
 
 Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of unified memory, running macOS 27.2 (26B123) on AC power. This follows up [../llamacpp-m5-benchmark](../llamacpp-m5-benchmark/), which ran Ollama's quantized copies. Kody asked to download the stock models from Qwen directly, run them unquantized in BF16, and compare MLX against llama.cpp.
 
-**Result.** On the same BF16 weights, llama.cpp generates tokens 5-9% faster than MLX. The one exception is Coder at 4,096 context, where its 3% lead is within run noise. MLX processes long prompts faster. At 4,096 prompt tokens, MLX prefills 1.5x faster on Qwen3-Coder (after matching batch sizes) and 1.3-1.4x faster on Qwen3.8-27B. The 1.3x is with the MTP layer removed from the GGUF to match MLX. At 512 tokens, Coder is about even. MLX's 27B prefill is about 17% faster, once a difference in how the two tools time prefill is accounted for. That figure is an estimate (see below). BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
+**Result.** On the same BF16 weights:
+
+- **Generation:** llama.cpp is faster, 5-9% for the 27B and 6% for Coder at 512 context. At 4,096 context, Coder's 3% lead is marginal against the ~2% run-to-run noise I measured.
+- **Long prompts:** MLX is faster. At 4,096 prompt tokens it prefills 1.5x faster on Qwen3-Coder, after matching batch sizes, and 1.3-1.4x faster on Qwen3.8-27B. The 27B range spans two identical llama.cpp runs that differed by 8%.
+- **Short prompts:** at 512 tokens the two runtimes are within the noise as measured. After an estimated correction for how MLX times prefill, MLX's 27B leads by 13-17%. I can't call Coder. BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
 
 ## Setup
 
@@ -87,7 +91,7 @@ The two bit-identical Q8_0 files (mine and Ollama's, below) agree: 1% apart at 5
 
 Taking both runs into account, the 27B comparison with MLX is:
 
-- **Generation:** llama.cpp is 9-10% faster at 512 context and 5-8% faster at 4,096.
+- **Generation:** llama.cpp is 9% faster at 512 context and 5-8% faster at 4,096.
 - **4,096-token prefill:** MLX is 1.3-1.4x faster.
 
 Raw files are `runs/llamacpp-0.8.0/qwen3.8-27b-bf16-nomtp-*.json` and [the conversion log](runs/convert-Qwen3.8-27B-nomtp.log).
