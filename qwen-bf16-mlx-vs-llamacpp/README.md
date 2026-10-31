@@ -11,7 +11,9 @@ Measured October 31, 2026, on a MacBook Pro with an Apple M5 Max and 128 GB of u
 
 - **Generation:** llama.cpp is faster, 5-9% for the 27B and 6% for Coder at 512 context. At 4,096 context, Coder's 3% lead is marginal against the ~2% run-to-run noise I measured.
 - **Long prompts:** MLX is faster. At 4,096 prompt tokens it prefills 1.5x faster on Qwen3-Coder, after matching batch sizes, and 1.3-1.4x faster on Qwen3.8-27B. The 27B range spans two identical llama.cpp runs that differed by 8%.
-- **Short prompts:** at 512 tokens the two runtimes are within the noise as measured. After an estimated correction for how MLX times prefill, MLX's 27B leads by 13-17%. I can't call Coder. BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
+- **Short prompts:** at 512 tokens the two runtimes are within the noise as measured. After an estimated correction for how MLX times prefill, MLX's 27B leads by 13-17%. I can't call Coder.
+
+BF16 generates at about half the speed of the quantized files Ollama ships: Qwen3-Coder 75 vs 154 tok/s, and Qwen3.8-27B 10 vs 19 tok/s.
 
 ## Setup
 
