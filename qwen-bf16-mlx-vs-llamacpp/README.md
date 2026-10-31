@@ -81,10 +81,10 @@ Before converting anything, I re-ran the earlier report's command on the three Q
 | Model | pp512 | pp4096 | tg128 |
 |---|---|---|---|
 | Qwen3-Coder Q4_K_M | 3,601 → 3,560 | 2,915 → 2,908 | 154.4 → 154.4 |
-| Qwen3.8-27B Q8_0 | 815 → 813 | 697 → 717 | 18.9 → 18.9 |
+| Qwen3.8-27B Q8_0 | 815 → 813 | 697 → 717 (+3%) | 18.9 → 18.9 |
 | Qwen3.8-Flash-Next UD-Q3_K_XL | 934 → 1,057 (+13%) | 887 → 988 (+11%) | 49.2 → 50.5 (+3%) |
 
-Only Flash-Next improved. I have not traced which 0.8.0 change is responsible.
+Flash-Next's prefill medians rose 11-13%, but the 0.7.0 baseline was the noisiest run in that report: per-trial values of 922-1,048 tok/s at 512 tokens, about 5% standard deviation. The best trials differ by only about 2% (1,048 → 1,068 at 512, 982 → 1,004 at 4,096). So 0.8.0 is at least as fast on Flash-Next prefill, but I can't tell how much faster from one run each. Flash-Next's generation gain (+3%) is the steadier signal: both runs show a standard deviation of 0.2% or less. I have not traced which 0.8.0 change is responsible.
 
 ## Not in BF16: Flash-Next
 
