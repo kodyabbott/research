@@ -48,7 +48,7 @@ Every figure is a median of 5 timed trials after a warmup, in tok/s. Commands:
 
 At depth 0, llama.cpp's tg128 is 75.2 for Coder and 10.09 for the 27B. MLX has no depth-0 generation test.
 
-**MLX's prefill figure includes a single-token step.** mlx-lm prefills all but the last prompt token in batched chunks. It then runs the last token as a separate single-token step and samples the first output token (`mlx_lm/generate.py:437-466`). `prompt_tps` divides the prompt length by the time to that first token (`:736-737`). llama-bench's `pp` test has no such step. If I estimate that step's cost as one generation step (1 / gen tok/s) and subtract it, MLX's prefill rates come out as follows:
+**MLX's prefill figure includes a single-token step.** mlx-lm prefills all but the last prompt token in batched chunks. It then runs the last token as a separate single-token step and samples the first output token (`mlx_lm/generate.py:437-466`). `prompt_tps` divides the prompt length by the time to that first token (`:736-737`). llama-bench's `pp` test has no such step. If I estimate that step's cost as one generation step (1 / gen tok/s), subtract it from the prompt time, and divide the remaining P − 1 batched tokens by what's left, MLX's prefill rates come out as follows:
 
 | Model | Prompt | As measured | Adjusted (estimate) | llama.cpp, ub 2048 |
 |---|---:|---:|---:|---:|
