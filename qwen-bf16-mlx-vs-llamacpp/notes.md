@@ -6,7 +6,7 @@ Question (Kody, 2026-10-31): download the stock Qwen models from Qwen directly i
 
 - Qwen publishes no GGUF for Qwen3-Coder-30B-A3B or Qwen3.8 (HF API search of `author=Qwen`, 2026-10-31: GGUF repos only for Qwen2.5-Coder sizes and Qwen3-Coder-Next). It does publish BF16 safetensors.
 - MLX loads the safetensors directly. llama.cpp needs GGUF, so I convert with `convert_hf_to_gguf.py --outtype bf16`, which re-packages the weights without quantizing them.
-- Same weight values in both runtimes for the language model (the GGUF stores norm-type tensors as F32, an exact upcast). The 27B checkpoint also has a vision tower (333 `visual` entries in `model.safetensors.index.json`) and `mtp.*` layers. mlx-lm drops both on load (`mlx_lm/models/qwen3_5.py:354`, `:432-435`); the GGUF drops the vision tower but keeps the MTP layer as `blk.64` `nextn` tensors (no `--no-mtp`). This is the first comparison in this repo where only the runtime changes.
+- Same language-model weights in both runtimes: same math, not same bits (F32 upcasts and 27B value transforms, see the conversion entry below). The 27B checkpoint also has a vision tower (333 `visual` entries in `model.safetensors.index.json`) and `mtp.*` layers. mlx-lm drops both on load (`mlx_lm/models/qwen3_5.py:354`, `:432-435`); the GGUF drops the vision tower but keeps the MTP layer as `blk.64` `nextn` tensors (no `--no-mtp`). This is the first comparison in this repo where only the runtime changes.
 - Qwen3.8-Flash-Next is excluded: BF16 is 360.0 GB of safetensors, far over the 128 GB of RAM.
 
 ## Environment
