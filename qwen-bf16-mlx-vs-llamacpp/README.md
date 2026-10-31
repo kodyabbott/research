@@ -124,6 +124,10 @@ llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 512,4096 -n 0 -r 5 -o json
 ```
 
 ```bash
+llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 512,4096 -n 0 -b 2048 -ub 2048 -r 5 -o json
+```
+
+```bash
 llama-bench -m gguf/<repo>-BF16.gguf -ngl 99 -fa 1 -p 0 -n 128 -d 0,512,4096 -r 5 -o json
 ```
 
