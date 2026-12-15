@@ -1,10 +1,10 @@
 # Research
 
-AI agent safety research by [Kody Abbott](https://kodyabbott.com). Learning in public.
+AI agent safety research and local model benchmarks by [Kody Abbott](https://kodyabbott.com). Learning in public.
 
 Each folder is a research project. `notes.md` is the trail, `README.md` is the report.
 
-Research is AI-assisted using Claude Code (Anthropic; currently Claude Fable 5, earlier projects Opus 4.6). I direct and verify, the agent searches and drafts. Project READMEs are marked with an `AI-ASSISTED-NOTE` banner to make this transparent. See [CLAUDE.md](CLAUDE.md) for what that means and how this repo works.
+Research is AI-assisted using Claude Code or OpenAI Codex. I direct and verify, the agent searches and drafts. Project READMEs are marked with an `AI-ASSISTED-NOTE` banner to make this transparent. See [CLAUDE.md](CLAUDE.md) for what that means and how this repo works.
 
 Repo structure based on Simon Willison's [simonw/research](https://github.com/simonw/research). Simon's work on the [Lethal Trifecta](https://simonwillison.net/2025/Jun/16/the-lethal-trifecta/) and [prompt injection](https://simonwillison.net/series/prompt-injection/) is a primary source here.
 
@@ -19,6 +19,7 @@ See [CLAUDE.md](CLAUDE.md) for full agent instructions.
 
 ## Projects
 
+- [Qwen4-35B-A3B on the M5 Max](qwen4-35b-a3b-m5-max/) -- 8-bit MLX generation at 128, 2,048 and 8,192 input tokens, with raw runs and a reproduction script
 - [jensen-gtc-agent-safety](jensen-gtc-agent-safety/) -- Jensen Huang's GTC comments on AI agent capability constraints
 - [simon-willison-lenny-podcast](simon-willison-lenny-podcast/) -- Simon Willison on Lenny's Podcast: AI state of the union, lethal trifecta, and agent security
 - [local-model-benchmarks](local-model-benchmarks/) -- Same-day benchmarks of trending open models on one known machine, with methodology stated so the numbers can be argued with
