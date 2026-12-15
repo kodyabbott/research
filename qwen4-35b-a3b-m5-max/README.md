@@ -21,7 +21,7 @@ Each row summarizes three runs. The table gives medians except for the min–max
 
 The [runner](benchmark.py) loaded the model once, warmed it up with 64 output tokens, then cycled through the three prompt sizes in ascending order three times. Each request asked for a Python file-processing tutorial. Repeated project instructions padded the prompts to length. Generation used temperature zero, thinking off and standard decoding without the optional multi-token predictor.
 
-MLX-VLM reports prompt and generation rates separately. The elapsed timer covers the generation call through GPU synchronization. It excludes model loading and prompt construction. Peak memory counts MLX allocations in decimal GB.
+MLX-VLM 0.8.4 includes time to the first output token in prompt processing. It divides the full output count by the time after that first token to report generation speed (see installed `mlx_vlm/generate/dispatch.py`, lines 1151–1154 and 1214). The elapsed timer covers the generation call through GPU synchronization. It excludes model loading and prompt construction. Peak memory counts MLX allocations in decimal GB.
 
 The [power source changed](notes.md) during the session. Fixed run order, different generated text and repeated padding make this a throughput sample for one machine and workload. It cannot isolate the effect of prompt length or measure coding quality.
 
