@@ -1,0 +1,19 @@
+# Run Open WebUI in Docker, wait until it is healthy, and check it can reach the model through the tunnel
+# Captured from the session transcript, tool output index 45. Call issued 2026-12-19T08:00:50.877Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+docker rm -f open-webui >/dev/null 2>&1; docker run -d --name open-webui -p 127.0.0.1:3000:8080 -e OPENAI_API_BASE_URL=http://host.docker.internal:8000/v1 -e OPENAI_API_KEY=none -e WEBUI_AUTH=False -e ENABLE_OLLAMA_API=False ghcr.io/open-webui/open-webui:main 2>&1 | tail -2
+for i in $(seq 1 40); do c=$(curl -s -o /dev/null -m 3 -w '%{http_code}' http://localhost:3000/health); [ "$c" = "200" ] && { echo "open-webui healthy after ~$((i*3))s"; break; }; sleep 3; done
+docker ps --format '{{.Names}} {{.Status}} {{.Ports}}' | grep open-webui
+echo "--- can the container reach the tunnel?"; docker exec open-webui sh -c 'curl -s -m 8 http://host.docker.internal:8000/v1/models | head -c 120' 2>&1; echo
+
+## Output
+
+Status: Downloaded newer image for ghcr.io/open-webui/open-webui:main
+<sha256-or-container-id>
+open-webui healthy after ~15s
+open-webui Up 12 seconds (health: starting) 127.0.0.1:3000->8080/tcp
+--- can the container reach the tunnel?
+{"object":"list","data":[{"id":"moonshotai/Kimi-K3.1-Pro","object":"model","created":1797667289,"owned_by":"vllm","root"

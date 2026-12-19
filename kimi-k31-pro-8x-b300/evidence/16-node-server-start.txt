@@ -1,5 +1,5 @@
 # Start the vLLM server container for Kimi K3.1 Pro on the node and show its first log lines
-# Captured from the session transcript, tool output index 36. Recorded time not recorded (UTC).
+# Captured from the session transcript, tool output index 36. Call issued (time not recorded in the transcript) UTC.
 # Identifiers are redacted as <...>. Output is otherwise verbatim.
 
 ## Command
@@ -10,7 +10,7 @@ sudo docker run -d --name kimi --gpus all --privileged --ipc=host -p 127.0.0.1:8
   -v /home/ubuntu/.cache/huggingface:/root/.cache/huggingface \
   -e VLLM_ENGINE_READY_TIMEOUT_S=3600 -e HF_HUB_OFFLINE=1 \
   vllm/vllm-openai:kimi-k31 moonshotai/Kimi-K3.1-Pro \
-  --revision <aws-request-id> \
+  --revision c51ef0766d2cef8b78c972f97710245f9866c939 \
   --trust-remote-code \
   --override-generation-config "{\"temperature\":1.0,\"top_p\":0.95}" \
   --tensor-parallel-size 8 --load-format fastsafetensors --max-num-seqs 128 \

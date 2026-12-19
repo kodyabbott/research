@@ -1,18 +1,39 @@
 # Find Codex's most recent session files and summarize their folder, model, errors, and last reply
-# Captured from the session transcript, tool output index 55. Recorded 2026-12-19T08:15:13.396Z (UTC).
+# Captured from the session transcript, tool output index 55. Call issued 2026-12-19T08:15:13.396Z UTC.
 # Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+cd ~/.codex; ls -d sessions 2>/dev/null; find sessions -name "*.jsonl" -mmin -90 2>/dev/null | xargs ls -lt 2>/dev/null | head -8 | awk '{print $5, $6, $7, $8, $9}'
+echo "--- newest sessions: meta"; for f in $(find sessions -name "*.jsonl" -mmin -90 2>/dev/null | xargs ls -t 2>/dev/null | head -5); do python3 -I - "$f" <<'EOF'
+import json,sys,collections
+f=sys.argv[1]; meta={}; types=collections.Counter(); models=set(); errs=[]; last_assist=""
+for line in open(f):
+    try: d=json.loads(line)
+    except: continue
+    t=d.get("type"); p=d.get("payload",{}) if isinstance(d.get("payload"),dict) else {}
+    types[(t,p.get("type"))]+=1
+    if t=="session_meta": meta={k:p.get(k) for k in ("cwd","originator","cli_version","model_provider")}
+    if t=="turn_context": models.add((p.get("model"),p.get("effort"))); 
+    if p.get("type") in ("error","stream_error"): errs.append(str(p.get("message"))[:160])
+    if p.get("type")=="agent_message": last_assist=str(p.get("message"))[:200]
+print(f.split("/")[-1][:60], "|", meta, "| models:", models)
+print("   events:", dict(list(types.most_common(8))))
+print("   errors:", len(errs), errs[-1:] ); print("   last assistant msg:", last_assist)
+EOF
+done
 
 ## Output
 
 sessions
-59177 Dec 19 01:09 sessions/2026/12/19/rollout-2026-12-19T01-09-49-<session-id>.jsonl
-68057 Dec 19 01:08 sessions/2026/12/19/rollout-2026-12-19T01-07-56-<session-id>.jsonl
+59177 Dec 19 01:09 sessions/2026/12/19/rollout-<session-id>.jsonl
+68057 Dec 19 01:08 sessions/2026/12/19/rollout-<session-id>.jsonl
 --- newest sessions: meta
-rollout-2026-12-19T01-09-49-01a28d59-9837-7a20-8847-04a62d1c | {'cwd': '<scratch>/codex-test', 'originator': 'codex_exec', 'cli_version': '0.179.0', 'model_provider': 'kimi'} | models: {('moonshotai/Kimi-K3.1-Pro', 'high')}
+rollout-<session-id> | {'cwd': '<scratch>/codex-test', 'originator': 'codex_exec', 'cli_version': '0.179.0', 'model_provider': 'kimi'} | models: {('moonshotai/Kimi-K3.1-Pro', 'high')}
    events: {('response_item', 'message'): 3, ('world_state', None): 2, ('session_meta', None): 1, ('event_msg', 'task_started'): 1, ('turn_context', None): 1, ('event_msg', 'thread_settings_applied'): 1, ('event_msg', 'item_completed'): 1, ('event_msg', 'task_complete'): 1}
    errors: 0 []
    last assistant msg: 
-rollout-2026-12-19T01-07-56-01a28d57-dff7-7d43-8d27-76e93ad4 | {'cwd': '<scratch>/codex-test', 'originator': 'codex_exec', 'cli_version': '0.155.1', 'model_provider': 'kimi'} | models: {('moonshotai/Kimi-K3.1-Pro', 'medium')}
+rollout-<session-id> | {'cwd': '<scratch>/codex-test', 'originator': 'codex_exec', 'cli_version': '0.155.1', 'model_provider': 'kimi'} | models: {('moonshotai/Kimi-K3.1-Pro', 'medium')}
    events: {('response_item', 'message'): 3, ('session_meta', None): 1, ('event_msg', 'task_started'): 1, ('world_state', None): 1, ('turn_context', None): 1, ('event_msg', 'item_completed'): 1, ('event_msg', 'task_complete'): 1}
    errors: 0 []
    last assistant msg:

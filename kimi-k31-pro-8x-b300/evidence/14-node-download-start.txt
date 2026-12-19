@@ -1,5 +1,5 @@
 # Start the weights download and the server image pull in the background on the node, then sample progress
-# Captured from the session transcript, tool output index 34. Recorded time not recorded (UTC).
+# Captured from the session transcript, tool output index 34. Call issued (time not recorded in the transcript) UTC.
 # Identifiers are redacted as <...>. Output is otherwise verbatim.
 
 ## Command
@@ -8,7 +8,7 @@ L=<scratch>/lssh
 $L 'mkdir -p ~/logs
 python3 -m venv ~/hfenv >/dev/null 2>&1 || sudo apt-get install -y -q python3-venv >/dev/null 2>&1 && python3 -m venv ~/hfenv
 ~/hfenv/bin/pip install -q -U "huggingface_hub[hf_xet]" 2>&1 | tail -1; ~/hfenv/bin/hf version 2>&1 | head -1
-nohup env HF_XET_HIGH_PERFORMANCE=1 ~/hfenv/bin/hf download moonshotai/Kimi-K3.1-Pro --revision <aws-request-id> --max-workers 16 > ~/logs/download.log 2>&1 &
+nohup env HF_XET_HIGH_PERFORMANCE=1 ~/hfenv/bin/hf download moonshotai/Kimi-K3.1-Pro --revision c51ef0766d2cef8b78c972f97710245f9866c939 --max-workers 16 > ~/logs/download.log 2>&1 &
 echo "download pid $!"
 nohup sudo docker pull vllm/vllm-openai:kimi-k31 > ~/logs/pull.log 2>&1 &
 echo "pull pid $!"

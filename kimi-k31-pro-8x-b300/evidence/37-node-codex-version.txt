@@ -1,6 +1,13 @@
 # Start the proxy on the node and run a one-word Codex test through it
-# Captured from the session transcript, tool output index 66. Recorded 2026-12-19T08:25:12.273Z (UTC).
+# Captured from the session transcript, tool output index 66. Call issued 2026-12-19T08:25:12.273Z UTC.
 # Identifiers are redacted as <...>. Output is otherwise verbatim.
+# NOTE: this run failed because the proxy had not started (see 'waiting for network'). It is kept for the `codex --version` line on the node.
+
+## Command
+
+S=<scratch>
+$S/lssh 'pgrep -f "python3 /home/ubuntu/[k]imi_proxy" >/dev/null || (nohup python3 /home/ubuntu/kimi_proxy.py > ~/logs/proxy.log 2>&1 &); sleep 2; curl -s -m 10 http://127.0.0.1:8001/v1/models | head -c 90; echo; codex --version' 2>&1 | tail -3
+$S/lssh 'mkdir -p ~/codex-test && cd ~/codex-test && (codex exec -p kimi -s read-only --skip-git-repo-check -c "model_providers.kimi.base_url=\"http://127.0.0.1:8001/v1\"" "Reply with exactly one word: ready" </dev/null 2>&1 & pid=$!; (sleep 100; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -8 | cut -c1-240; echo "--- proxy log"; tail -6 ~/logs/proxy.log' 2>&1
 
 ## Output
 
