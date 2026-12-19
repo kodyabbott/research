@@ -1,0 +1,19 @@
+# File a P-family spot quota increase to 192 vCPUs in the six regions that offer the B300 instance
+# Captured from the session transcript, tool output index 19. Recorded time not recorded (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+for R in us-west-2 us-east-1 eu-west-2 ap-northeast-1 ap-northeast-2 sa-east-1; do
+  echo "== $R: $(aws service-quotas request-service-quota-increase --service-code ec2 --quota-code L-7212CCBC --desired-value 192 --region $R --query 'RequestedQuota.[Status,DesiredValue,Id,CaseId]' --output text 2>&1 | tail -1)"
+done
+
+## Output
+
+== us-west-2: PENDING	192.0	<aws-request-id>	None
+== us-east-1: PENDING	192.0	<aws-request-id>	None
+== eu-west-2: PENDING	192.0	<aws-request-id>	None
+== ap-northeast-1: PENDING	192.0	<aws-request-id>	None
+== ap-northeast-2: PENDING	192.0	<aws-request-id>	None
+== sa-east-1: PENDING	192.0	<aws-request-id>	None

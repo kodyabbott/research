@@ -1,0 +1,87 @@
+# Get spot quotas, on-demand list prices, reserved capacity block offers, and spot placement scores
+# Captured from the session transcript, tool output index 17. Recorded 2026-12-19T06:58:34.087Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+echo "=== spot quotas"; aws service-quotas list-service-quotas --service-code ec2 --region us-west-2 --query 'Quotas[?contains(QuotaName,`Spot`)].[QuotaName,Value]' --output text 2>&1
+echo "=== on-demand list price"; for T in p6-b300.48xlarge p7-rubin.48xlarge; do for L in us-west-2 us-east-1; do aws pricing get-products --region us-east-1 --service-code AmazonEC2 --filters Type=TERM_MATCH,Field=instanceType,Value=$T Type=TERM_MATCH,Field=regionCode,Value=$L Type=TERM_MATCH,Field=operatingSystem,Value=Linux Type=TERM_MATCH,Field=tenancy,Value=Shared Type=TERM_MATCH,Field=preInstalledSw,Value=NA Type=TERM_MATCH,Field=capacitystatus,Value=Used --max-results 5 --output json 2>&1 | python3 -I -c "
+import json,sys
+try:
+    d=json.load(sys.stdin)
+except Exception as e:
+    print('$T $L: error', e); sys.exit()
+if not d.get('PriceList'): print('$T $L: no price listed')
+for p in d.get('PriceList',[]):
+    p=json.loads(p)
+    for t in p['terms'].get('OnDemand',{}).values():
+        for dim in t['priceDimensions'].values(): print('$T $L:', dim['pricePerUnit'].get('USD'), dim['unit'])
+"; done; done
+echo "=== capacity block offerings (24h, next 2 weeks)"; for R in us-west-2 us-east-1; do for T in p6-b300.48xlarge p7-rubin.48xlarge; do echo "-- $R $T"; aws ec2 describe-capacity-block-offerings --region $R --instance-type $T --instance-count 1 --capacity-duration-hours 24 --start-date-range 2026-12-19T12:00:00Z --end-date-range 2027-01-02T00:00:00Z --query 'CapacityBlockOfferings[].[AvailabilityZone,StartDate,EndDate,CapacityBlockDurationHours,UpfrontFee]' --output text 2>&1 | head -6; done; done
+echo "=== spot placement score (1-10)"; aws ec2 get-spot-placement-scores --region us-west-2 --instance-types p6-b300.48xlarge --target-capacity 1 --region-names us-west-2 us-east-1 --single-availability-zone --query 'SpotPlacementScores[].[Region,AvailabilityZoneId,Score]' --output text 2>&1 | head
+
+## Output
+
+=== spot quotas
+All F Spot Instance Requests	64.0
+RequestSpotInstances request bucket refill rate	5.0
+ModifySpotFleetRequest request bucket maximum capacity	50.0
+RequestSpotFleet request bucket maximum capacity	50.0
+CancelSpotInstanceRequests request bucket maximum capacity	50.0
+DescribeSpotDatafeedSubscription request bucket maximum capacity	100.0
+DescribeSpotFleetInstances request bucket maximum capacity	100.0
+DescribeSpotFleetRequests request bucket maximum capacity	50.0
+DescribeSpotFleetRequests request bucket refill rate	3.0
+CreateSpotDatafeedSubscription request bucket maximum capacity	50.0
+RequestSpotInstances request bucket maximum capacity	50.0
+DescribeSpotInstanceRequests request bucket refill rate	20.0
+DescribeSpotFleetRequestHistory request bucket maximum capacity	100.0
+DescribeSpotDatafeedSubscription request bucket refill rate	13.0
+All X Spot Instance Requests	0.0
+ModifySpotFleetRequest request bucket refill rate	5.0
+DescribeSpotPriceHistory request bucket refill rate	20.0
+DeleteSpotDatafeedSubscription request bucket refill rate	3.0
+All P Spot Instance Requests	0.0
+GetSpotPlacementScores request bucket maximum capacity	100.0
+All DL Spot Instance Requests	96.0
+GetSpotPlacementScores request bucket refill rate	20.0
+CancelSpotFleetRequests request bucket maximum capacity	50.0
+All Standard (A, C, D, H, I, M, R, T, Z) Spot Instance Requests	384.0
+All Trn Spot Instance Requests	0.0
+DescribeSpotInstanceRequests request bucket maximum capacity	100.0
+CancelSpotFleetRequests request bucket refill rate	5.0
+DescribeSpotFleetInstances request bucket refill rate	5.0
+RequestSpotFleet request bucket refill rate	5.0
+DescribeSpotFleetRequestHistory request bucket refill rate	5.0
+DescribeSpotInstanceRequests unfiltered request bucket refill rate	10.0
+All Inf Spot Instance Requests	16.0
+DescribeSpotInstanceRequests unfiltered request bucket maximum capacity	50.0
+CancelSpotInstanceRequests request bucket refill rate	5.0
+CreateSpotDatafeedSubscription request bucket refill rate	3.0
+All G and VT Spot Instance Requests	0.0
+DescribeSpotPriceHistory request bucket maximum capacity	100.0
+DeleteSpotDatafeedSubscription request bucket maximum capacity	50.0
+=== on-demand list price
+p6-b300.48xlarge us-west-2: 142.4160000000 Hrs
+p6-b300.48xlarge us-west-2: 0.0000000000 Hrs
+p6-b300.48xlarge us-east-1: 142.4160000000 Hrs
+p6-b300.48xlarge us-east-1: 0.0000000000 Hrs
+p7-rubin.48xlarge us-west-2: no price listed
+p7-rubin.48xlarge us-east-1: no price listed
+=== capacity block offerings (24h, next 2 weeks)
+-- us-west-2 p6-b300.48xlarge
+us-west-2a	2026-12-20T11:30:00+00:00	2026-12-21T11:30:00+00:00	24	3100.0300
+-- us-west-2 p7-rubin.48xlarge
+
+aws: [ERROR]: An error occurred (CapacityBlockDescribeLimitExceeded) when calling the DescribeCapacityBlockOfferings operation: Your existing service limits for this AWS account are not sufficient to use EC2 Capacity Blocks. Contact AWS Support if you have any questions.
+-- us-east-1 p6-b300.48xlarge
+us-east-1b	2026-12-22T11:30:00+00:00	2026-12-23T11:30:00+00:00	24	3100.0300
+-- us-east-1 p7-rubin.48xlarge
+
+aws: [ERROR]: An error occurred (InvalidParameterValue) when calling the DescribeCapacityBlockOfferings operation: The instance type 'p7-rubin.48xlarge' is not supported for Capacity Blocks in 'us-east-1'. Specify a compatible instance type and try again.
+=== spot placement score (1-10)
+us-west-2	usw2-az2	9
+us-east-1	use1-az2	1
+us-east-1	use1-az6	1
+us-west-2	usw2-az1	4

@@ -1,0 +1,18 @@
+# Find the exception message behind the server's failed Codex requests
+# Captured from the session transcript, tool output index 52. Recorded 2026-12-19T08:09:39.707Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+<scratch>/lssh 'sudo docker logs --since 12m kimi 2>&1 | grep -v -E "deprecated|opaque" | grep -n -E "^[A-Za-z_.]*(Error|Exception)|Error:|Exception:|500 Internal|TemplateError|jinja" | tail -8 | cut -c1-500' 2>&1
+
+## Output
+
+2625:INFO:     172.17.0.1:43548 - "POST /v1/responses HTTP/1.1" 500 Internal Server Error
+2723:AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].
+2724:INFO:     172.17.0.1:43558 - "POST /v1/responses HTTP/1.1" 500 Internal Server Error
+2822:AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].
+2823:INFO:     172.17.0.1:43572 - "POST /v1/responses HTTP/1.1" 500 Internal Server Error
+2921:AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].
+2922:INFO:     172.17.0.1:59146 - "POST /v1/responses HTTP/1.1" 500 Internal Server Error
+3020:AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].

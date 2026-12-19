@@ -1,0 +1,51 @@
+# Start the vLLM server container for Kimi K3.1 Pro on the node and show its first log lines
+# Captured from the session transcript, tool output index 36. Recorded time not recorded (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+L=<scratch>/lssh
+$L 'sudo docker rm -f kimi >/dev/null 2>&1
+sudo docker run -d --name kimi --gpus all --privileged --ipc=host -p 127.0.0.1:8000:8000 \
+  -v /home/ubuntu/.cache/huggingface:/root/.cache/huggingface \
+  -e VLLM_ENGINE_READY_TIMEOUT_S=3600 -e HF_HUB_OFFLINE=1 \
+  vllm/vllm-openai:kimi-k31 moonshotai/Kimi-K3.1-Pro \
+  --revision <aws-request-id> \
+  --trust-remote-code \
+  --override-generation-config "{\"temperature\":1.0,\"top_p\":0.95}" \
+  --tensor-parallel-size 8 --load-format fastsafetensors --max-num-seqs 128 \
+  --no-enable-flashinfer-autotune --enable-auto-tool-choice \
+  --tool-call-parser kimi_k3 --reasoning-parser kimi_k3
+date -u +"started %H:%M:%SZ"; sleep 75; sudo docker ps --format "{{.Names}} {{.Status}}"; echo "--- log tail"; sudo docker logs --tail 25 kimi 2>&1 | cut -c1-220' 2>&1
+
+## Output
+
+<sha256-or-container-id>
+started 07:41:16Z
+kimi Up About a minute
+--- log tail
+W1219 07:42:15.968000 1212 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:15.969000 1212 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.003000 1210 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.004000 1210 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.004000 1210 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.342000 1208 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.343000 1208 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.343000 1208 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.354000 1216 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.355000 1216 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.355000 1216 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.358000 1214 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.359000 1214 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.359000 1214 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.469000 1220 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.469000 1220 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.470000 1220 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+W1219 07:42:16.622000 1222 torch/_opaque_base.py:6] torch._opaque_base is deprecated, use torch._custom_class_base instead
+W1219 07:42:16.623000 1222 torch/_library/opaque_object.py:288] register_opaque_type is deprecated, use register_custom_class instead
+W1219 07:42:16.623000 1222 torch/_library/opaque_object.py:211] typ='value' is deprecated, use typ='constant' instead
+(Worker pid=1218) INFO 12-19 07:42:24 [parallel_state.py:1931] world_size=8 rank=5 local_rank=5 distributed_init_method=file:///tmp/vllm_dist_90d4767698984b03a5f89160f778b63a backend=nccl
+(Worker pid=1216) INFO 12-19 07:42:25 [parallel_state.py:1931] world_size=8 rank=4 local_rank=4 distributed_init_method=file:///tmp/vllm_dist_90d4767698984b03a5f89160f778b63a backend=nccl
+(Worker pid=1212) INFO 12-19 07:42:28 [parallel_state.py:1931] world_size=8 rank=2 local_rank=2 distributed_init_method=file:///tmp/vllm_dist_90d4767698984b03a5f89160f778b63a backend=nccl
+(Worker pid=1210) INFO 12-19 07:42:31 [parallel_state.py:1931] world_size=8 rank=1 local_rank=1 distributed_init_method=file:///tmp/vllm_dist_90d4767698984b03a5f89160f778b63a backend=nccl
+(Worker pid=1208) INFO 12-19 07:42:31 [parallel_state.py:1931] world_size=8 rank=0 local_rank=0 distributed_init_method=file:///tmp/vllm_dist_90d4767698984b03a5f89160f778b63a backend=nccl

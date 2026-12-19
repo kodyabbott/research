@@ -1,0 +1,74 @@
+# Probe Lambda's API for any billing or usage endpoint and read the instance's own record
+# Captured from the session transcript, tool output index 71. Recorded 2026-12-19T08:36:58.030Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1
+for p in usage billing billing/usage invoices account credits balance; do echo "GET /$p -> $(curl -s -o /dev/null -m 10 -w '%{http_code}' -H "Authorization: Bearer $KEY" $B/$p)"; done
+echo "--- instance record"; curl -s -m 15 -H "Authorization: Bearer $KEY" $B/instances/<lambda-instance-id> | python3 -I -c "
+import json,sys
+d=json.load(sys.stdin).get('data',{})
+it=d.get('instance_type',{})
+print('status:',d.get('status'),'| name:',d.get('name'),'| type:',it.get('name'),'| price_cents_per_hour:',it.get('price_cents_per_hour'))
+print('top-level fields:',sorted(d.keys()))"
+echo "--- openapi spec paths mentioning cost"; curl -s -m 15 https://cloud.lambda.ai/api/v1/openapi.json | python3 -I -c "
+import json,sys
+try:
+    d=json.load(sys.stdin); ps=sorted(d.get('paths',{}).keys()); print(len(ps),'paths:'); [print(' ',p) for p in ps]
+except Exception as e: print('no spec at that URL:',e)" 2>&1 | head -40
+
+## Output
+
+GET /usage -> 404
+GET /billing -> 404
+GET /billing/usage -> 404
+GET /invoices -> 404
+GET /account -> 200
+GET /credits -> 404
+GET /balance -> 404
+--- instance record
+status: active | name: kimi-k31-test | type: gpu_8x_b300_e | price_cents_per_hour: 7600
+top-level fields: ['actions', 'file_system_names', 'firewall_rulesets', 'first_healthy', 'hostname', 'id', 'image', 'instance_type', 'ip', 'is_reserved', 'jupyter_token', 'jupyter_url', 'name', 'private_ip', 'region', 'ssh_key_names', 'status', 'tags', 'workspace_id']
+--- openapi spec paths mentioning cost
+48 paths:
+  /api/v1/account
+  /api/v1/api-keys
+  /api/v1/api-keys/{key_id}
+  /api/v1/audit-events
+  /api/v1/file-systems
+  /api/v1/filesystems
+  /api/v1/filesystems/{id}
+  /api/v1/firewall-rules
+  /api/v1/firewall-rulesets
+  /api/v1/firewall-rulesets/global
+  /api/v1/firewall-rulesets/{id}
+  /api/v1/groups
+  /api/v1/groups/{group_id}
+  /api/v1/groups/{group_id}/memberships
+  /api/v1/groups/{group_id}/memberships/{membership_id}
+  /api/v1/groups/{group_id}/role-assignments
+  /api/v1/groups/{group_id}/role-assignments/{assignment_id}
+  /api/v1/groups/{group_id}/workspaces
+  /api/v1/identities
+  /api/v1/identities/{identity_id}
+  /api/v1/identities/{identity_id}/api-keys
+  /api/v1/identities/{identity_id}/groups
+  /api/v1/identities/{identity_id}/role-assignments
+  /api/v1/identities/{identity_id}/role-assignments/{assignment_id}
+  /api/v1/identities/{identity_id}/workspaces
+  /api/v1/identity
+  /api/v1/images
+  /api/v1/instance-operations/launch
+  /api/v1/instance-operations/restart
+  /api/v1/instance-operations/terminate
+  /api/v1/instance-types
+  /api/v1/instances
+  /api/v1/instances/{id}
+  /api/v1/regions
+  /api/v1/roles
+  /api/v1/roles/{role_id}
+  /api/v1/ssh-keys
+  /api/v1/ssh-keys/{id}
+  /api/v1/tickets

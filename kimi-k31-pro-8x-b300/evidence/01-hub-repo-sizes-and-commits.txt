@@ -1,0 +1,34 @@
+# Sum the true per-file sizes at main for each repo from the Hub API
+# Captured from the session transcript, tool output index 4. Recorded 2026-12-19T04:59:23.405Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+S=<scratch>; hf download zai-org/GLM-5.3-Flash --dry-run --json 2>/dev/null | head -c 600; echo; echo ---
+for r in deepseek-ai/DeepSeek-V4.1-Flash-1214 deepseek-ai/DeepSeek-V4-Pro-0813 moonshotai/Kimi-K3.1-Pro moonshotai/Kimi-K2.7-Code zai-org/GLM-5.3 zai-org/GLM-5.3-Flash MiniMaxAI/MiniMax-M3.1-Flash Qwen/Qwen3.8-2.4T-A95B-FP8 tencent/Hy3-FP8; do
+  curl -s "https://huggingface.co/api/models/$r?blobs=true" > $S/blobs.json
+  python3 -I - "$r" $S/blobs.json <<'EOF'
+import json,sys
+d=json.load(open(sys.argv[2]))
+s=d.get("siblings") or []
+sz=sum((x.get("size") or 0) for x in s)
+big=max(((x.get("size") or 0) for x in s),default=0)
+lfs=sum(1 for x in s if x.get("lfs"))
+dirs=sorted({x["rfilename"].split("/")[0] for x in s if "/" in x["rfilename"]})
+print(f'{sys.argv[1]} | {d.get("sha","?")[:12]} | gated={d.get("gated")} | files={len(s)} lfs={lfs} | {sz/1e9:.1f} GB | largest {big/1e9:.1f} GB | subdirs={dirs}')
+EOF
+done
+
+## Output
+
+[{"file": ".eval_results/GLM-5.3-Flash.yaml", "size": "845.0"}, {"file": ".eval_results/agents-last-exam.yaml", "size": "290.0"}, {"file": ".gitattributes", "size": "1.6K"}, {"file": "LICENSE", "size": "1.1K"}, {"file": "README.md", "size": "8.0K"}, {"file": "chat_template.jinja", "size": "10.8K"}, {"file": "config.json", "size": "69.4K"}, {"file": "generation_config.json", "size": "194.0"}, {"file": "model-00001-of-00062.safetensors", "size": "5.4G"}, {"file": "model-00002-of-00062.safetensors", "size": "5.3G"}, {"file": "model-00003-of-00062.safetensors", "size": "5.4G"}, {"file": "model-000
+---
+deepseek-ai/DeepSeek-V4.1-Flash-1214 | 1589ebaad349 | gated=False | files=85 lfs=51 | 510.3 GB | largest 101.5 GB | subdirs=['assets', 'encoding', 'inference']
+deepseek-ai/DeepSeek-V4-Pro-0813 | 72e1d3230f6c | gated=False | files=92 lfs=67 | 892.8 GB | largest 14.1 GB | subdirs=['encoding', 'inference']
+moonshotai/Kimi-K3.1-Pro | c51ef0766d2c | gated=False | files=112 lfs=98 | 1561.4 GB | largest 17.0 GB | subdirs=['assets']
+moonshotai/Kimi-K2.7-Code | 74797c9c6237 | gated=False | files=87 lfs=67 | 595.2 GB | largest 9.8 GB | subdirs=['docs', 'figures']
+zai-org/GLM-5.3 | ba32f8c19c87 | gated=False | files=156 lfs=143 | 755.7 GB | largest 5.4 GB | subdirs=['.eval_results']
+zai-org/GLM-5.3-Flash | 46a050bec130 | gated=False | files=74 lfs=63 | 328.4 GB | largest 5.4 GB | subdirs=['.eval_results']
+MiniMaxAI/MiniMax-M3.1-Flash | ce7f4df87d2e | gated=False | files=74 lfs=50 | 252.4 GB | largest 10.2 GB | subdirs=['.eval_results', 'docs', 'dspark', 'figures']
+Qwen/Qwen3.8-2.4T-A95B-FP8 | 20eb193648df | gated=False | files=224 lfs=215 | 2496.2 GB | largest 17.2 GB | subdirs=[]
+tencent/Hy3-FP8 | ecc1d8e194e0 | gated=False | files=143 lfs=104 | 299.9 GB | largest 3.6 GB | subdirs=['assets', 'finetune']

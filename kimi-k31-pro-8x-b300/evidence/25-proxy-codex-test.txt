@@ -1,0 +1,27 @@
+# Start the proxy on the node and run a one-word Codex test through it
+# Captured from the session transcript, tool output index 67. Recorded 2026-12-19T08:27:07.393Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+S=<scratch>
+printf '#!/bin/bash\nmkdir -p ~/logs\nif ! ss -ltn | grep -q ":8001 "; then setsid nohup python3 ~/kimi_proxy.py > ~/logs/proxy.log 2>&1 < /dev/null & fi\nsleep 2\nss -ltn | grep ":8001 " | head -1\n' > $S/start_proxy.sh
+scp -q -i "$HOME/.ssh/lambda_kimi" -o IdentitiesOnly=yes $S/start_proxy.sh ubuntu@<node-ip>:~/start_proxy.sh
+$S/lssh 'bash ~/start_proxy.sh; curl -s -m 10 http://127.0.0.1:8001/v1/models | head -c 90; echo' 2>&1 | tail -3
+$S/lssh 'cd ~/codex-test && (codex exec -p kimi -s read-only --skip-git-repo-check -c "model_providers.kimi.base_url=\"http://127.0.0.1:8001/v1\"" "Reply with exactly one word: ready" </dev/null 2>&1 & pid=$!; (sleep 100; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -8 | cut -c1-240; echo "--- proxy log"; tail -6 ~/logs/proxy.log' 2>&1
+
+## Output
+
+LISTEN 0      5          127.0.0.1:8001       0.0.0.0:*          
+{"object":"list","data":[{"id":"moonshotai/Kimi-K3.1-Pro","object":"model","created":17976
+Reply with exactly one word: ready
+warning: Codex's Linux sandbox uses bubblewrap and needs access to create user namespaces.
+warning: Model metadata for `moonshotai/Kimi-K3.1-Pro` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+codex
+ready
+tokens used
+8,168
+ready
+--- proxy log
+GET /v1/models -> 200
+POST /v1/responses -> 200 [developer->system x2]

@@ -1,0 +1,30 @@
+# Start the weights download and the server image pull in the background on the node, then sample progress
+# Captured from the session transcript, tool output index 34. Recorded time not recorded (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+L=<scratch>/lssh
+$L 'mkdir -p ~/logs
+python3 -m venv ~/hfenv >/dev/null 2>&1 || sudo apt-get install -y -q python3-venv >/dev/null 2>&1 && python3 -m venv ~/hfenv
+~/hfenv/bin/pip install -q -U "huggingface_hub[hf_xet]" 2>&1 | tail -1; ~/hfenv/bin/hf version 2>&1 | head -1
+nohup env HF_XET_HIGH_PERFORMANCE=1 ~/hfenv/bin/hf download moonshotai/Kimi-K3.1-Pro --revision <aws-request-id> --max-workers 16 > ~/logs/download.log 2>&1 &
+echo "download pid $!"
+nohup sudo docker pull vllm/vllm-openai:kimi-k31 > ~/logs/pull.log 2>&1 &
+echo "pull pid $!"
+sleep 45
+echo "--- cache size after 45s"; du -sh ~/.cache/huggingface 2>/dev/null; tail -c 300 ~/logs/download.log; echo; echo "--- pull"; tail -3 ~/logs/pull.log' 2>&1
+
+## Output
+
+Hint: The `hf-cli` skill is not installed. Run `hf skills add -g` to teach your AI agents how to use the `hf` CLI.
+download pid 6349
+pull pid 6350
+--- cache size after 45s
+77G	/home/ubuntu/.cache/huggingface
+/112 [00:00<?, ?it/s]Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Fetching 112 files:   2%|▏         | 2/112 [00:00<00:07, 14.60it/s]Fetching 112 files:  11%|█         | 12/112 [00:11<01:41,  1.02s/it]
+--- pull
+ffb275feb6e5: Pull complete
+282e97f9e809: Pull complete
+a46dd3e59d7d: Download complete

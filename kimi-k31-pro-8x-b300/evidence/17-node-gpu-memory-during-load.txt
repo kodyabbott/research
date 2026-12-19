@@ -1,0 +1,23 @@
+# Snapshot GPU memory use and the latest server log lines
+# Captured from the session transcript, tool output index 38. Recorded 2026-12-19T07:49:46.034Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+L=<scratch>/lssh
+$L 'date -u +%H:%M:%SZ; nvidia-smi --query-gpu=index,memory.used,memory.total --format=csv,noheader | tr "\n" ";"; echo; nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk "{s+=\$1} END {printf \"total used: %.0f GiB of 2149 GiB\n\", s/1024}"; echo "--- log"; sudo docker logs --tail 600 kimi 2>&1 | grep -v -E "deprecated|opaque" | tail -8 | cut -c1-240' 2>&1
+
+## Output
+
+07:49:48Z
+0, 246636 MiB, 275040 MiB;1, 246314 MiB, 275040 MiB;2, 246314 MiB, 275040 MiB;3, 246314 MiB, 275040 MiB;4, 246314 MiB, 275040 MiB;5, 246314 MiB, 275040 MiB;6, 246314 MiB, 275040 MiB;7, 246508 MiB, 275040 MiB;
+total used: 1925 GiB of 2149 GiB
+--- log
+Compiling CuTeDSL kernels:   0%|          | 0/53 [00:00<?, ?it/s]Compiling CuTeDSL kernels:   6%|▌         | 3/53 [00:00<00:03, 16.63it/s]Compiling CuTeDSL kernels:   9%|▉         | 5/53 [00:00<00:04, 10.56it/s]Compiling CuTeDSL ker
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+Compiling CuTeDSL kernels:  58%|█████▊    | 31/53 [00:05<00:03,  6.56it/s]Compiling CuTeDSL kernels:  60%|██████    | 32/53 [00:05<00:03,  6.40it/s]Compiling CuTeDSL kernels:  62%|██████▏   | 33/53 [
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+Compiling CuTeDSL kernels:  87%|████████▋ | 46/53 [00:08<00:01,  4.57it/s]Compiling CuTeDSL kernels:  89%|████████▊ | 47/53 [00:08<00:01,  4.71it/s]Compiling CuTeDSL kernels:  91%|███████
+  exe_args, func_types, adapted_args = self.generate_mlir_function_types(
+Compiling CuTeDSL kernels: 100%|██████████| 53/53 [00:14<00:00,  1.37s/it]Compiling CuTeDSL kernels: 100%|██████████| 53/53 [00:14<00:00,  3.62it/s]
+(Worker_TP0 pid=1208) INFO 12-19 07:49:46 [kernel_warmup.py:317] Skipping FlashInfer autotune because it is disabled.

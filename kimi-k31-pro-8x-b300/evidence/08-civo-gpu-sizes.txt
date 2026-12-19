@@ -1,0 +1,27 @@
+# List the GPU sizes Civo offers this account in three regions and whether each is selectable
+# Captured from the session transcript, tool output index 27. Recorded 2026-12-19T07:18:45.783Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+for r in nyc1 lon1 fra1; do echo "=== $r"; civo size ls --region $r -o json 2>/dev/null | python3 -I -c "
+import json,sys
+try: d=json.load(sys.stdin)
+except Exception as e: print('parse error',e); sys.exit()
+g=[s for s in d if 'gpu' in (s.get('name','')+s.get('type','')+s.get('description','')).lower() or 'b300' in json.dumps(s).lower()]
+print(len(d),'sizes total;',len(g),'GPU sizes')
+for s in g: print(' ',s.get('name'),'|',s.get('description'),'| cpu',s.get('cpu_cores') or s.get('cpu'),'| ram',s.get('ram_mb') or s.get('ram'),'| ssd',s.get('disk_gb') or s.get('ssd'),'| selectable',s.get('selectable'))
+if d and not g: print(' sample keys:',list(d[0].keys()))
+"; done
+
+## Output
+
+=== nyc1
+52 sizes total; 0 GPU sizes
+ sample keys: ['cpu_cores', 'description', 'disk_gb', 'name', 'ram_mb', 'type']
+=== lon1
+75 sizes total; 1 GPU sizes
+  an.g1.b300sxm.x8 | Extra Large - NVIDIA B300 - 288GB | cpu 80 | ram 1875968 | ssd 1000 | selectable None
+=== fra1
+44 sizes total; 0 GPU sizes
+ sample keys: ['cpu_cores', 'description', 'disk_gb', 'name', 'ram_mb', 'type']

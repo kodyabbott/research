@@ -1,0 +1,20 @@
+# Count the server's recent successful and failed requests by time window, and look at how Codex stores its sessions now
+# Captured from the session transcript, tool output index 57. Recorded 2026-12-19T08:15:40.188Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+date -u +"now %H:%M:%SZ"; <scratch>/lssh 'for w in 12m 8m 4m; do echo "since $w: $(sudo docker logs --since $w kimi 2>&1 | grep -E "POST /v1/(responses|chat/completions)" | sed -E "s/.*POST (\/v1\/[a-z\/]+) HTTP\/1.1. ([0-9]+).*/\1 \2/" | sort | uniq -c | tr "\n" ";")"; done; echo "--- last errors"; sudo docker logs --since 12m kimi 2>&1 | grep -E "AssertionError|BadRequest|Unknown message role|ValueError" | sort | uniq -c | cut -c1-200' 2>&1
+echo "--- codex TUI thread 01a28d5a in local state"; cd ~/.codex && for db in state_5.sqlite thread_history_1.sqlite; do sqlite3 "file:$db?mode=ro" ".tables" 2>/dev/null | tr -s ' ' '\n' | head -12 | tr '\n' ' '; echo "<- $db"; done
+
+## Output
+
+now 08:15:40Z
+since 12m:       6 /v1/chat/completions 200;      1 /v1/responses 200;      1 /v1/responses 400;     10 /v1/responses 404;     30 /v1/responses 500;
+since 8m:       4 /v1/chat/completions 200;      1 /v1/responses 200;      1 /v1/responses 400;     10 /v1/responses 404;     30 /v1/responses 500;
+since 4m:       1 /v1/chat/completions 200;
+--- last errors
+     30 AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].
+--- codex TUI thread 01a28d5a in local state
+_sqlx_migrations rollout_migration_state backfill_state session_model_ids external_agent_config_imports thread_attachments guardian_review_feedback thread_dynamic_tools project_idempotency_keys thread_read_receipts project_roots thread_sections <- state_5.sqlite
+_sqlx_migrations thread_items thread_turns thread_history_projection_state thread_realtime_items <- thread_history_1.sqlite

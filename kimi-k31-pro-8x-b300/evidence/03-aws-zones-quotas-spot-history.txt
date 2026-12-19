@@ -1,0 +1,80 @@
+# Check which zones offer the B300 and Rubin instances, the account's GPU quotas, and recent spot prices
+# Captured from the session transcript, tool output index 16. Recorded 2026-12-19T06:57:55.591Z (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+echo "=== AZ offerings"; for R in us-east-1 us-west-2; do for T in p6-b300.48xlarge p7-rubin.48xlarge; do echo "$R $T: $(aws ec2 describe-instance-type-offerings --region $R --location-type availability-zone --filters Name=instance-type,Values=$T --query 'InstanceTypeOfferings[].Location' --output text 2>&1)"; done; done
+echo "=== quotas (vCPU) matching P / GPU"; for R in us-east-1 us-west-2; do echo "-- $R"; aws service-quotas list-service-quotas --service-code ec2 --region $R --query 'Quotas[?contains(QuotaName,`P instances`) || contains(QuotaName,`P6`) || contains(QuotaName,`P7`) || contains(QuotaName,`Rubin`) || contains(QuotaName,`Capacity Block`)].[QuotaName,Value,QuotaCode]' --output text 2>&1; done
+echo "=== spot price history (last)"; for R in us-east-1 us-west-2; do for T in p6-b300.48xlarge p7-rubin.48xlarge; do aws ec2 describe-spot-price-history --region $R --instance-types $T --product-descriptions "Linux/UNIX" --max-items 6 --query 'SpotPriceHistory[].[AvailabilityZone,InstanceType,SpotPrice,Timestamp]' --output text 2>&1 | head -6; done; done
+
+## Output
+
+=== AZ offerings
+us-east-1 p6-b300.48xlarge: us-east-1d	us-east-1b
+us-east-1 p7-rubin.48xlarge: 
+us-west-2 p6-b300.48xlarge: us-west-2b	us-west-2a
+us-west-2 p7-rubin.48xlarge: us-west-2d
+=== quotas (vCPU) matching P / GPU
+-- us-east-1
+Concurrent TRN1 Capacity Blocks per account	4096.0	L-2E30FD7D
+Concurrent P5en Capacity Blocks per account	6144.0	L-4F9BB70B
+Concurrent P6e-GB200 Capacity Blocks per account	0.0	L-FCF0179E
+Concurrent P4d Capacity Blocks per account	3072.0	L-2C8F52B3
+Concurrent P4de Capacity Blocks per organization	3072.0	L-9AC70153
+Concurrent P4de Capacity Blocks per account	3072.0	L-CFF3E941
+Concurrent P4d Capacity Blocks per organization	3072.0	L-B67430DE
+Concurrent TRN2 Capacity Blocks per account	192.0	L-64569A79
+Concurrent TRN3 Capacity Blocks per account	0.0	L-28433B4D
+Running On-Demand P instances	0.0	L-417A185B
+Concurrent P5e Capacity Blocks per account	6144.0	L-C45F30BC
+Concurrent TRN1 Capacity Blocks per organization	4096.0	L-C4947F9A
+Concurrent P6-B300 Capacity Blocks per organization	6144.0	L-CAAA6869
+Concurrent TRN3 Capacity Blocks per organization	0.0	L-745E27D5
+Concurrent P5 Capacity Blocks per account	6144.0	L-DA6814F2
+Concurrent P5 Capacity Blocks per organization	6144.0	L-8131B2C6
+Concurrent TRN2 Capacity Blocks per organization	192.0	L-24E8B4C0
+Concurrent P6-B200 Capacity Blocks per account	6144.0	L-8B23CEF3
+Concurrent P6-B200 Capacity Blocks per organization	6144.0	L-B36AAB51
+Concurrent P5e Capacity Blocks per organization	6144.0	L-AD1D1866
+Concurrent P6-B300 Capacity Blocks per account	6144.0	L-9C38E5AB
+Concurrent P5en Capacity Blocks per organization	6144.0	L-7EA86503
+Concurrent P6e-GB200 Capacity Blocks per organization	0.0	L-B7E6B313
+-- us-west-2
+Concurrent TRN1 Capacity Blocks per account	4096.0	L-2E30FD7D
+Concurrent P5en Capacity Blocks per account	6144.0	L-4F9BB70B
+Concurrent P6e-GB200 Capacity Blocks per account	0.0	L-FCF0179E
+Concurrent P4d Capacity Blocks per account	3072.0	L-2C8F52B3
+Concurrent P4de Capacity Blocks per organization	3072.0	L-9AC70153
+Concurrent P4de Capacity Blocks per account	3072.0	L-CFF3E941
+Concurrent P4d Capacity Blocks per organization	3072.0	L-B67430DE
+Concurrent TRN2 Capacity Blocks per account	192.0	L-64569A79
+Concurrent TRN3 Capacity Blocks per account	0.0	L-28433B4D
+Concurrent P5e Capacity Blocks per account	6144.0	L-C45F30BC
+Concurrent TRN1 Capacity Blocks per organization	4096.0	L-C4947F9A
+Concurrent P6-B300 Capacity Blocks per organization	6144.0	L-CAAA6869
+Concurrent TRN3 Capacity Blocks per organization	0.0	L-745E27D5
+Concurrent P5 Capacity Blocks per account	6144.0	L-DA6814F2
+Running On-Demand P instances	0.0	L-417A185B
+Concurrent P5 Capacity Blocks per organization	6144.0	L-8131B2C6
+Concurrent TRN2 Capacity Blocks per organization	192.0	L-24E8B4C0
+Concurrent P6-B200 Capacity Blocks per account	6144.0	L-8B23CEF3
+Concurrent P6-B200 Capacity Blocks per organization	6144.0	L-B36AAB51
+Concurrent P5e Capacity Blocks per organization	6144.0	L-AD1D1866
+Concurrent P6-B300 Capacity Blocks per account	6144.0	L-9C38E5AB
+Concurrent P5en Capacity Blocks per organization	6144.0	L-7EA86503
+Concurrent P6e-GB200 Capacity Blocks per organization	0.0	L-B7E6B313
+=== spot price history (last)
+us-east-1b	p6-b300.48xlarge	68.680800	2026-12-19T03:00:00+00:00
+us-east-1d	p6-b300.48xlarge	62.760600	2026-12-19T00:00:00+00:00
+us-east-1b	p6-b300.48xlarge	68.680800	2026-12-18T23:00:00+00:00
+us-east-1d	p6-b300.48xlarge	62.191900	2026-12-18T20:00:00+00:00
+us-east-1b	p6-b300.48xlarge	68.680800	2026-12-18T16:00:00+00:00
+us-east-1d	p6-b300.48xlarge	62.058100	2026-12-18T15:00:00+00:00
+us-west-2a	p6-b300.48xlarge	55.350600	2026-12-19T05:00:00+00:00
+us-west-2a	p6-b300.48xlarge	55.100200	2026-12-19T02:00:00+00:00
+us-west-2b	p6-b300.48xlarge	55.273500	2026-12-19T02:00:00+00:00
+us-west-2b	p6-b300.48xlarge	55.272100	2026-12-18T23:00:00+00:00
+us-west-2b	p6-b300.48xlarge	54.790500	2026-12-18T18:00:00+00:00
+us-west-2a	p6-b300.48xlarge	54.797200	2026-12-18T17:00:00+00:00

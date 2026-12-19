@@ -1,0 +1,23 @@
+# Create an SSH key, register its public half with Lambda, and launch one 8x B300 instance in us-west-5
+# Captured from the session transcript, tool output index 30. Recorded time not recorded (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+set -e
+[ -f ~/.ssh/lambda_kimi ] || ssh-keygen -t ed25519 -N "" -C "lambda-kimi-test" -f ~/.ssh/lambda_kimi -q
+PUB=$(cat ~/.ssh/lambda_kimi.pub)
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1
+echo "--- register key"
+curl -s -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" $B/ssh-keys -d "$(python3 -I -c 'import json,sys; print(json.dumps({"name":"lambda-kimi-test","public_key":sys.argv[1]}))' "$PUB")" | python3 -I -c "import json,sys; d=json.load(sys.stdin); x=d.get('data',d); print({k:(v if k!='private_key' else '<omitted>') for k,v in x.items()} if isinstance(x,dict) else str(d)[:300])" | cut -c1-300
+echo "--- launch"
+curl -s -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" $B/instance-operations/launch -d '{"region_name":"us-west-5","instance_type_name":"gpu_8x_b300_e","ssh_key_names":["lambda-kimi-test"],"quantity":1,"name":"kimi-k31-test"}' | tee <scratch>/launch.json | cut -c1-500; echo; date -u +"launched request at %H:%M:%SZ"
+
+## Output
+
+--- register key
+{'id': '<lambda-ssh-key-id>', 'name': 'lambda-kimi-test', 'public_key': 'ssh-ed25519 <public-key> lambda-kimi-test', 'workspace_id': '<lambda-workspace-id>'}
+--- launch
+{"data": {"instance_ids":["<lambda-instance-id>"]}}
+launched request at 07:24:25Z

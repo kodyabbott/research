@@ -1,0 +1,47 @@
+# Confirm the Civo key is active and show the account's regions and quota
+# Captured from the session transcript, tool output index 25. Recorded time not recorded (UTC).
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+civo apikey ls 2>&1 | sed -E 's/[A-Za-z0-9]{20,}/<redacted>/g' | head -6; echo "--- regions"; civo region ls 2>&1 | head -12; echo "--- quota"; civo quota show 2>&1 | head -30
+
+## Output
+
++------+---------+
+| Name | Default |
++------+---------+
+| <user> | <=====  |
++------+---------+
+--- regions
++------+------+----------------+---------+
+| Code | Name | Country        | Current |
++------+------+----------------+---------+
+| fra1 | fra1 | Germany        |         |
++------+------+----------------+---------+
+| jkt1 | jkt1 | Indonesia      |         |
++------+------+----------------+---------+
+| mum1 | mum1 | India          |         |
++------+------+----------------+---------+
+| lon1 | lon1 | United Kingdom |         |
++------+------+----------------+---------+
+| nyc1 | nyc1 | United States  | <=====  |
+--- quota
+         Instance Count : 0/16
+                CPUCore : 0/16
+          RAM Megabytes : 0/64512
+         Disk Gigabytes : 0/400
+      Disk Volume Count : 0/16
+    Disk Snapshot Count : 0/48
+      Public IP Address : 0/16
+           Subnet Count : 0/10
+          Network Count : 1/10
+         Security Group : 0/16
+    Security Group Rule : 0/160
+     LoadBalancer Count : 0/16
+  ObjectStore Gigabytes : 0/1000
+         Database Count : 0/4
+       Database CPUCore : 0/16
+ Database RAM Megabytes : 0/32768
+Database Disk Gigabytes : 0/400
+Database Snapshot Count : 0/20
