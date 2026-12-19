@@ -39,7 +39,7 @@ Running log of one session: finding a rentable node for Kimi K3.1 Pro, loading i
 4. The CLI reported "Fetching 112 files: 100% ... [08:39<00:00". [node-files/download.log.tail.txt](node-files/download.log.tail.txt)
 5. Image `vllm/vllm-openai:kimi-k31`, digest `sha256:904520f3fefc32414abcedf6ba8dadc9c5978db1bcdaf40f58d6b9036ef30a99`. [node-files/pull.log](node-files/pull.log)
 6. Server started 07:41:16 with the recipe's B300 flags, plus `-p 127.0.0.1:8000:8000`, `HF_HUB_OFFLINE=1`, and `--revision`. Exact command: [evidence/16](evidence/16-node-server-start.txt).
-7. At 07:49:48, GPU memory in use was 246,314 to 246,636 MiB per GPU, 1,925 GiB of 2,149 GiB in total. [evidence/17](evidence/17-node-gpu-memory-during-load.txt)
+7. At 07:49:48, GPU memory in use was 246,314 to 246,636 MiB per GPU, 1,925 GiB of 2,149 GiB in total. [evidence/17](evidence/17-node-gpu-memory-during-load.txt) That is 0.896 of each GPU, sampled before the server was ready. **TODO (unverified):** I believe vLLM's default memory fraction is 0.9, which would make this the server's reservation and not the model's footprint. Not checked against this image.
 8. "Application startup complete." logged at 07:51:15. [evidence/18](evidence/18-node-server-ready.txt), [evidence/33](evidence/33-node-server-readiness-watch.txt)
 9. `/v1/models` reported `max_model_len: 1048576`. [evidence/35](evidence/35-node-models-endpoint.txt)
 
@@ -51,9 +51,10 @@ Running log of one session: finding a rentable node for Kimi K3.1 Pro, loading i
 
 ## 6. Clients
 
-1. **Open WebUI** (Docker, on a laptop through an SSH tunnel) reached the model with no changes. Its chat-completions calls show as 200s in [evidence/24](evidence/24-server-request-counts.txt). I did not record a transcript of a chat through it.
+1. **Open WebUI** (Docker, on a laptop through an SSH tunnel) reached the model with no changes. This is inferred: the server logged chat-completions 200s while it was in use ([evidence/24](evidence/24-server-request-counts.txt)), and a request from inside the container listed the model. I did not record a transcript of a chat through it.
 2. **Codex CLI** against `/v1/responses` failed twice, for two separate reasons:
-   - Codex sent reasoning effort `medium`. Server: `AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].` [evidence/22](evidence/22-codex-thinking-effort-error.txt)
+   - Codex versions: 0.155.1 for the first failure, 0.179.0 for the second (it updated itself in between), and 0.179.0 on the node. [evidence/36](evidence/36-codex-versions-in-session-records.txt), [evidence/37](evidence/37-node-codex-version.txt)
+   - Codex sent reasoning effort `medium`, which is what my own Codex config sets. Server: `AssertionError: Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max'].` [evidence/22](evidence/22-codex-thinking-effort-error.txt)
    - With effort set to `high`: `Unknown message role 'developer' at index 0.` (HTTP 400). [evidence/23](evidence/23-codex-developer-role-error.txt)
 3. A direct `/v1/responses` call with a plain string input returned 200. [evidence/21](evidence/21-codex-direct-responses-call-and-traceback.txt)
 4. Fix: a small proxy on the node that rewrites role `developer` to `system` and forwards everything else. [node-files/kimi_proxy.py](node-files/kimi_proxy.py)

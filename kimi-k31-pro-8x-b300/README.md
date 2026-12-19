@@ -18,12 +18,14 @@ I wanted to know what it takes to run the largest open-weight model I could find
 | Launch request to instance active | 07:24:25 to 07:30:37, about 6 minutes |
 | Download, 112 files, unauthenticated | 8 minutes 39 seconds |
 | Server start to "Application startup complete" | 07:41:16 to 07:51:15, about 10 minutes |
-| GPU memory in use after load | 1,925 GiB of 2,149 GiB across 8 GPUs |
+| GPU memory held by the server during load | 1,925 GiB of 2,149 GiB across 8 GPUs (see caveat below) |
 | Short prompt, `reasoning_effort: low`, run twice | 101.8 and 101.6 output tok/s |
 | Launch request to first timed answer | about 28 minutes |
 | Node lifetime and estimated cost | 81.7 minutes, about $103.50 before tax |
 
-Sources for each row are in [notes.md](notes.md), sections 3 to 7. The cost is my arithmetic from Lambda's `first_healthy` timestamp and hourly price. Lambda's API has no billing endpoint, so it is not a billed amount.
+Sources for each row are in [notes.md](notes.md), sections 3 to 7.
+
+**Caveat on the memory row.** Every GPU showed about 246,314 of 275,040 MiB in use, a ratio of 0.896, sampled 87 seconds before the server reported ready. vLLM reserves a fixed fraction of each GPU up front, and I believe its default is 0.9, though I did not confirm that for this image. So 1,925 GiB is most likely the server's reservation, weights plus cache, and not the model's footprint. The recipe page's own figure for the weights in memory is 1,874 GB. The cost is my arithmetic from Lambda's `first_healthy` timestamp and hourly price. Lambda's API has no billing endpoint, so it is not a billed amount.
 
 ## What I ran
 
@@ -36,7 +38,7 @@ The recipe command also uses `--privileged`, `--ipc=host`, and `--trust-remote-c
 
 ## Finding a node was the hard part
 
-Three providers listed the same class of machine. Only one would let a new account start it that night.
+Three providers listed the same class of machine. Only one would let me start it that night. My Lambda and Civo accounts were created that day; the AWS account is older but had never run GPU instances.
 
 | Provider | Listed | Could I launch it? |
 |---|---|---|
@@ -55,11 +57,11 @@ Civo's price is its list price, read from its pricing page; I could not confirm 
 
 ## Pointing ordinary clients at it
 
-- **Open WebUI** worked unchanged over the tunnel.
-- **Codex CLI** failed twice against the server's responses endpoint, for separate reasons:
-  1. It sent reasoning effort `medium`. The server answered: "Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max']." [evidence/22](evidence/22-codex-thinking-effort-error.txt)
+- **Open WebUI** reached the model unchanged over the tunnel. I am inferring that from the server logging successful chat-completions calls while it was in use; I did not save a chat transcript. [evidence/24](evidence/24-server-request-counts.txt)
+- **Codex CLI** failed twice against the server's responses endpoint, for separate reasons. Codex was 0.155.1 for the first failure and had updated itself to 0.179.0 by the second. [evidence/36](evidence/36-codex-versions-in-session-records.txt)
+  1. My Codex config sets reasoning effort `medium`, which this model does not accept. That is a setting of mine, not necessarily Codex's default. The server answered: "Unsupported thinking_effort='medium'; supported values are ['high', 'low', 'max']." [evidence/22](evidence/22-codex-thinking-effort-error.txt)
   2. With effort set to `high`, the server answered: "Unknown message role 'developer' at index 0." [evidence/23](evidence/23-codex-developer-role-error.txt)
-- **Fix:** a 60-line local proxy that renames the `developer` role to `system` and forwards everything else: [node-files/kimi_proxy.py](node-files/kimi_proxy.py). Through it, Codex got an answer, and the proxy log shows 54 successful responses calls. [evidence/25](evidence/25-proxy-codex-test.txt), [node-files/proxy.log](node-files/proxy.log)
+- **Fix:** a 53-line local proxy that renames the `developer` role to `system` and forwards everything else: [node-files/kimi_proxy.py](node-files/kimi_proxy.py). Through it, Codex got an answer, and the proxy log shows 54 successful responses calls. [evidence/25](evidence/25-proxy-codex-test.txt), [node-files/proxy.log](node-files/proxy.log)
 
 ## What this does not show
 
@@ -72,7 +74,7 @@ Civo's price is its list price, read from its pricing page; I could not confirm 
 ## Verifying this report
 
 - [SHA256SUMS](SHA256SUMS) lists a SHA-256 for every file in this folder. Any later edit changes a hash.
-- [PRIVATE-BUNDLE.sha256](PRIVATE-BUNDLE.sha256) is the digest of a private archive holding the unredacted session transcripts and node files. I can publish that archive later and anyone can check it against the digest.
+- [PRIVATE-COMMITMENTS.txt](PRIVATE-COMMITMENTS.txt) lists a salted SHA-256 for the unredacted version of each evidence file, which I hold privately. I can reveal any one of them later, with its salt, and it can be checked against this list without exposing the others. The full session transcripts stay private and are not committed to here.
 - [timestamps/](timestamps/) holds RFC 3161 timestamp tokens from independent timestamp authorities over a manifest of those hashes and the Git commit. See [timestamps/README.md](timestamps/README.md) for how to check them.
 
 A timestamp proves these exact bytes existed by the stated time. It does not prove the events happened. Independent corroboration exists outside this repo: the Lambda invoice and the AWS support cases for the quota requests.
@@ -80,6 +82,6 @@ A timestamp proves these exact bytes existed by the stated time. It does not pro
 ## Files
 
 - [notes.md](notes.md) -- running log, with every claim linked to raw output and a list of what I got wrong
-- [evidence/](evidence/) -- 35 captured command outputs, identifiers redacted
+- [evidence/](evidence/) -- 37 captured command outputs, identifiers redacted
 - [node-files/](node-files/) -- the proxy, its log, the image pull log, and one raw model response
 - [session-urls.md](session-urls.md) -- external URLs this report relies on
