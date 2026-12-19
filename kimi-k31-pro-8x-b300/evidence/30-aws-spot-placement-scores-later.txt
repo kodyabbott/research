@@ -1,0 +1,38 @@
+# Check AWS's current spot capacity scores, spot prices, and soonest reserved blocks for the 8x B300 instance
+# Captured from the session transcript, tool output index 74. Call issued 2026-12-19T08:39:21.676Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+date -u +"checked %H:%M:%SZ"
+echo "=== spot placement score, 1 instance of p6-b300.48xlarge (10 = very likely, 1 = unlikely)"
+aws ec2 get-spot-placement-scores --region us-east-1 --instance-types p6-b300.48xlarge --target-capacity 1 --single-availability-zone --region-names us-east-1 us-west-2 eu-west-2 ap-northeast-1 ap-northeast-2 sa-east-1 --query 'SpotPlacementScores[].[Region,AvailabilityZoneId,Score]' --output text 2>&1 | sort -k3 -n -r
+echo "=== AZ id -> name in us-east-1"; aws ec2 describe-availability-zones --region us-east-1 --query 'AvailabilityZones[].[ZoneId,ZoneName]' --output text | tr '\n' ';'; echo
+echo "=== latest spot price per zone"; for R in us-east-1 us-west-2; do aws ec2 describe-spot-price-history --region $R --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --start-time $(date -u -v-6H +%Y-%m-%dT%H:%M:%SZ) --query 'SpotPriceHistory[].[AvailabilityZone,SpotPrice,Timestamp]' --output text 2>&1 | sort -k1,1 -k3,3r | awk '!s[$1]++'; done
+echo "=== reserved blocks starting soonest (24h, 1 instance)"; for R in us-east-1 us-west-2; do aws ec2 describe-capacity-block-offerings --region $R --instance-type p6-b300.48xlarge --instance-count 1 --capacity-duration-hours 24 --query 'CapacityBlockOfferings[].[AvailabilityZone,StartDate,UpfrontFee]' --output text 2>&1 | sort -k2 | head -2; done
+
+## Output
+
+checked 08:39:21Z
+=== spot placement score, 1 instance of p6-b300.48xlarge (10 = very likely, 1 = unlikely)
+us-west-2	usw2-az2	9
+us-west-2	usw2-az1	9
+eu-west-2	euw2-az4	9
+ap-northeast-2	apne2-az3	9
+ap-northeast-1	apne1-az4	9
+ap-northeast-1	apne1-az1	9
+us-east-1	use1-az6	1
+us-east-1	use1-az2	1
+sa-east-1	sae1-az3	1
+sa-east-1	sae1-az2	1
+=== AZ id -> name in us-east-1
+use1-az4	us-east-1a;use1-az6	us-east-1b;use1-az1	us-east-1c;use1-az2	us-east-1d;use1-az3	us-east-1e;use1-az5	us-east-1f;
+=== latest spot price per zone
+us-east-1b	68.680800	2026-12-19T03:00:00+00:00
+us-east-1d	62.797500	2026-12-19T07:00:00+00:00
+us-west-2a	55.350600	2026-12-19T05:00:00+00:00
+us-west-2b	55.481500	2026-12-19T07:00:00+00:00
+=== reserved blocks starting soonest (24h, 1 instance)
+us-east-1b	2026-12-22T11:30:00+00:00	3100.0300
+us-west-2a	2026-12-20T11:30:00+00:00	3100.0300

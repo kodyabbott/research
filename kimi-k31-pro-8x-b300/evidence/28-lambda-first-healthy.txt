@@ -1,0 +1,33 @@
+# Check Lambda's account record for billing fields and read when the instance first became healthy
+# Captured from the session transcript, tool output index 72. Call issued 2026-12-19T08:37:15.690Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1
+echo "--- /account field names"; curl -s -m 15 -H "Authorization: Bearer $KEY" $B/account | python3 -I -c "
+import json,sys
+d=json.load(sys.stdin); x=d.get('data',d)
+def keys(o,p=''):
+    if isinstance(o,dict):
+        for k,v in o.items(): yield from keys(v,p+k+'.')
+    else: yield p.rstrip('.')
+ks=sorted(set(keys(x))); print(ks)
+for k in ks:
+    if any(w in k.lower() for w in ('bill','credit','balance','spend','usage','cost','invoice')): print('money-related field:',k)"
+echo "--- instance first_healthy"; curl -s -m 15 -H "Authorization: Bearer $KEY" $B/instances/<lambda-instance-id> | python3 -I -c "
+import json,sys,datetime as d
+x=json.load(sys.stdin).get('data',{}); fh=x.get('first_healthy'); print('first_healthy:',fh)
+try:
+    t=d.datetime.fromisoformat(str(fh).replace('Z','+00:00')); now=d.datetime.now(d.timezone.utc); m=(now-t).total_seconds()/60
+    print(now.strftime('now %H:%M:%SZ'), f'| {m:.1f} min since first_healthy = \${m/60*76:.2f}')
+except Exception as e: print('could not parse:',e)"
+
+## Output
+
+--- /account field names
+['id', 'name']
+--- instance first_healthy
+first_healthy: 2026-12-19T07:30:13.010563Z
+now 08:37:16Z | 67.1 min since first_healthy = $84.93

@@ -1,0 +1,34 @@
+# List AWS GPU instance types with at least 600 GB of total GPU memory in three US regions
+# Captured from the session transcript, tool output index 15. Call issued (time not recorded in the transcript) UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""; aws sts get-caller-identity --query Account --output text 2>&1 | head -2; for R in us-east-1 us-west-2 us-east-2; do echo "=== $R"; aws ec2 describe-instance-types --region $R --filters "Name=instance-type,Values=p*,g7*" --query 'InstanceTypes[?GpuInfo.TotalGpuMemoryInMiB>=`600000`].[InstanceType,GpuInfo.Gpus[0].Count,GpuInfo.Gpus[0].Name,GpuInfo.Gpus[0].MemoryInfo.SizeInMiB,GpuInfo.TotalGpuMemoryInMiB,VCpuInfo.DefaultVCpus,MemoryInfo.SizeInMiB,InstanceStorageInfo.TotalSizeInGB]' --output text 2>&1 | sort | head -30; done
+
+## Output
+
+<aws-account-id>
+=== us-east-1
+g7e.48xlarge	8	RTX PRO Server 6000	98304	786432	192	2097152	15200
+p4de.24xlarge	8	A100	81920	655360	96	1179648	8000
+p5.48xlarge	8	H100	81920	655360	192	2097152	30400
+p5e.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p5en.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p6-b200.48xlarge	8	B200	183359	1466872	192	2097152	30400
+p6-b300.48xlarge	8	B300	275040	2200320	192	4194304	30400
+=== us-west-2
+g7e.48xlarge	8	RTX PRO Server 6000	98304	786432	192	2097152	15200
+p4de.24xlarge	8	A100	81920	655360	96	1179648	8000
+p5.48xlarge	8	H100	81920	655360	192	2097152	30400
+p5e.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p5en.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p6-b200.48xlarge	8	B200	183359	1466872	192	2097152	30400
+p6-b300.48xlarge	8	B300	275040	2200320	192	4194304	30400
+p7-rubin.48xlarge	8	Rubin	254688	2037504	192	3145728	30400
+=== us-east-2
+g7e.48xlarge	8	RTX PRO Server 6000	98304	786432	192	2097152	15200
+p5.48xlarge	8	H100	81920	655360	192	2097152	30400
+p5e.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p5en.48xlarge	8	H200	144384	1155072	192	2097152	30400
+p6-b200.48xlarge	8	B200	183359	1466872	192	2097152	30400

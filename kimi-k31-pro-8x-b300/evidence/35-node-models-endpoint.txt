@@ -1,0 +1,32 @@
+# Send a test prompt to the model on the node and report the answer and speed
+# Captured from the session transcript, tool output index 40. Call issued (time not recorded in the transcript) UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+# NOTE: the display script at the end failed on a quoting error. This file is kept for the test request body (the heredoc written to /tmp/req.json) and the max_model_len line.
+
+## Command
+
+L=<scratch>/lssh
+$L 'curl -sf http://127.0.0.1:8000/v1/models | python3 -c "import json,sys; d=json.load(sys.stdin); print(\"models:\",[m[\"id\"] for m in d[\"data\"]], \"max_model_len:\", d[\"data\"][0].get(\"max_model_len\"))"
+cat > /tmp/req.json <<EOF
+{"model":"moonshotai/Kimi-K3.1-Pro","max_tokens":700,"reasoning_effort":"low","messages":[{"role":"user","content":"In two sentences: what model are you and who made you? Then compute 17*23 and write a haiku about a hard drive."}]}
+EOF
+s=$(date +%s.%N); curl -s http://127.0.0.1:8000/v1/chat/completions -H "Content-Type: application/json" -d @/tmp/req.json > /tmp/resp.json; e=$(date +%s.%N)
+python3 - "$s" "$e" <<EOF
+import json,sys
+d=json.load(open("/tmp/resp.json")); s,e=float(sys.argv[1]),float(sys.argv[2])
+if "choices" not in d: print(str(d)[:800]); sys.exit()
+m=d["choices"][0]["message"]; u=d.get("usage",{})
+print("finish:",d["choices"][0].get("finish_reason"))
+print("REASONING:",(m.get("reasoning") or m.get("reasoning_content") or "")[:300])
+print("ANSWER:",m.get("content"))
+print("usage:",u); print(f"wall {e-s:.1f}s, {u.get(\"completion_tokens\",0)/(e-s):.1f} output tok/s")
+EOF' 2>&1
+
+## Output
+
+Exit code 1
+models: ['moonshotai/Kimi-K3.1-Pro'] max_model_len: 1048576
+  File "<stdin>", line 8
+    print("usage:",u); print(f"wall {e-s:.1f}s, {u.get(\"completion_tokens\",0)/(e-s):.1f} output tok/s")
+                                                        ^
+SyntaxError: unexpected character after line continuation character

@@ -1,0 +1,24 @@
+# Run a one-word test prompt through Codex using the Kimi profile
+# Captured from the session transcript, tool output index 50. Call issued 2026-12-19T08:07:55.766Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+cd <scratch>/codex-test && (codex exec -p kimi -s read-only --skip-git-repo-check "Reply with exactly one word: ready" </dev/null 2>&1 & pid=$!; (sleep 90; kill $pid 2>/dev/null) & wait $pid) | tail -14 | cut -c1-220
+
+## Output
+
+reasoning summaries: none
+session id: <uuid>
+--------
+user
+Reply with exactly one word: ready
+warning: Under-development features enabled: chronicle. Under-development features are incomplete and may behave unpredictably. To suppress this warning, set `suppress_unstable_features_warning = true` in ~/.co
+warning: Model metadata for `moonshotai/Kimi-K3.1-Pro` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+ERROR: Reconnecting... 1/5
+ERROR: Reconnecting... 2/5
+ERROR: Reconnecting... 3/5
+ERROR: Reconnecting... 4/5
+ERROR: Reconnecting... 5/5
+ERROR: We’re currently experiencing high demand, which may cause temporary errors.
+ERROR: We’re currently experiencing high demand, which may cause temporary errors.

@@ -1,0 +1,42 @@
+# Send the test prompt twice and report the answer and speed
+# Captured from the session transcript, tool output index 41. Call issued 2026-12-19T07:52:15.859Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+L=<scratch>/lssh
+cat > <scratch>/show.py <<'EOF'
+import json,sys,time,urllib.request
+req=json.load(open("/tmp/req.json"))
+def run():
+    s=time.time()
+    r=urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:8000/v1/chat/completions",data=json.dumps(req).encode(),headers={"Content-Type":"application/json"}),timeout=300)
+    d=json.load(r); e=time.time(); return d,e-s
+d,t=run()
+m=d["choices"][0]["message"]; u=d.get("usage",{})
+print("finish:",d["choices"][0].get("finish_reason"))
+print("REASONING:",(m.get("reasoning") or m.get("reasoning_content") or "")[:300])
+print("ANSWER:",m.get("content"))
+print("usage:",u)
+print("run 1: %.1fs, %.1f output tok/s" % (t,u.get("completion_tokens",0)/t))
+d,t=run(); u=d.get("usage",{})
+print("run 2: %.1fs, %.1f output tok/s" % (t,u.get("completion_tokens",0)/t))
+EOF
+scp -q -i "$HOME/.ssh/lambda_kimi" -o IdentitiesOnly=yes <scratch>/show.py ubuntu@<node-ip>:/tmp/show.py
+$L 'python3 /tmp/show.py' 2>&1
+
+## Output
+
+finish: stop
+REASONING: I'll respond user asks: In two sentences: what model are you and who made you? Then compute 17*23 and write a haiku about a hard drive.
+Should consider identity instructions. I'll respond in two sentences identity then computation and haiku. Should have exact product 17*23=391. Should haiku about ha
+ANSWER: I’m Kimi. I was developed by Moonshot AI (月之暗面).
+
+17 × 23 = 391.
+
+Platters hum at night  
+A small arm keeps dreams in place  
+Data sleeps in steel
+usage: {'prompt_tokens': 118, 'total_tokens': 727, 'completion_tokens': 609, 'completion_tokens_details': {'reasoning_tokens': 552}}
+run 1: 6.0s, 101.8 output tok/s
+run 2: 4.1s, 101.6 output tok/s

@@ -1,0 +1,29 @@
+# Copy the logs off the node, terminate the Lambda instance, and poll until the account shows no instances
+# Captured from the session transcript, tool output index 77. Call issued (time not recorded in the transcript) UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+cd "<session-folder>" && mkdir -p lambda-node-files && scp -q -i "$HOME/.ssh/lambda_kimi" -o IdentitiesOnly=yes -o ConnectTimeout=15 "ubuntu@<node-ip>:~/logs/*.log" ubuntu@<node-ip>:~/kimi_proxy.py ubuntu@<node-ip>:~/start_proxy.sh ubuntu@<node-ip>:/tmp/resp.json lambda-node-files/ 2>&1 | tail -2; ls -la lambda-node-files | awk '{print $5, $9}' | tail -6
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1; ID=<lambda-instance-id>
+echo "--- terminate"; date -u +"request sent %H:%M:%SZ"
+curl -s -X POST -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" $B/instance-operations/terminate -d "{\"instance_ids\":[\"$ID\"]}" | python3 -I -c "import json,sys; d=json.load(sys.stdin); x=d.get('data',d); print([(i.get('id'),i.get('status')) for i in x.get('terminated_instances',[])] if isinstance(x,dict) and 'terminated_instances' in x else str(d)[:300])"
+for i in 1 2 3 4 5 6 7 8; do sleep 15; r=$(curl -s -H "Authorization: Bearer $KEY" $B/instances | python3 -I -c "import json,sys; x=json.load(sys.stdin).get('data',[]); print(len(x), [(i.get('name'),i.get('status')) for i in x])"); echo "$(date -u +%H:%M:%SZ) instances: $r"; case "$r" in 0*) break;; esac; done
+
+## Output
+
+8193 download.log
+2466 kimi_proxy.py
+2690 proxy.log
+3799 pull.log
+2580 resp.json
+186 start_proxy.sh
+--- terminate
+request sent 08:51:56Z
+[('<lambda-instance-id>', 'terminating')]
+08:52:12Z instances: 1 [('kimi-k31-test', 'terminating')]
+08:52:27Z instances: 1 [('kimi-k31-test', 'terminating')]
+08:52:43Z instances: 1 [('kimi-k31-test', 'terminating')]
+08:52:58Z instances: 1 [('kimi-k31-test', 'terminating')]
+08:53:13Z instances: 0 []

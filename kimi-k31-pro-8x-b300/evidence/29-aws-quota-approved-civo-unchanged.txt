@@ -1,0 +1,28 @@
+# Re-check the six AWS quota requests and the Civo account's quota
+# Captured from the session transcript, tool output index 73. Call issued 2026-12-19T08:37:46.564Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+# NOTE: no Civo quota increase was requested during the session; 'unchanged' only means the quota was read again.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+echo "=== AWS"; for R in us-west-2 us-east-1 eu-west-2 ap-northeast-1 ap-northeast-2 sa-east-1; do echo "$R: $(aws service-quotas list-requested-service-quota-change-history-by-quota --service-code ec2 --quota-code L-7212CCBC --region $R --query 'RequestedQuotas[0].[Status,LastUpdated]' --output text 2>&1 | tail -1) | quota $(aws service-quotas get-service-quota --service-code ec2 --quota-code L-7212CCBC --region $R --query 'Quota.Value' --output text 2>&1 | tail -1)"; done
+echo "=== Civo quota"; civo quota show 2>&1 | grep -E "Instance Count|CPUCore|RAM Megabytes|Disk Gigabytes" | head -4
+echo "=== Civo B300 size (lon1)"; civo size ls --region lon1 -o json 2>/dev/null | python3 -I -c "import json,sys; [print(s['name'],'|',s['description'],'| cpu',s['cpu_cores'],'| ram_mb',s['ram_mb']) for s in json.load(sys.stdin) if 'b300' in s['name'].lower()]"
+
+## Output
+
+=== AWS
+us-west-2: CASE_OPENED	2026-12-19T00:09:29.616000-07:00 | quota 0.0
+us-east-1: CASE_CLOSED	2026-12-19T00:23:33.945000-07:00 | quota 192.0
+eu-west-2: CASE_OPENED	2026-12-19T00:09:31.070000-07:00 | quota 0.0
+ap-northeast-1: CASE_OPENED	2026-12-19T00:09:30.271000-07:00 | quota 0.0
+ap-northeast-2: CASE_OPENED	2026-12-19T00:09:32.485000-07:00 | quota 0.0
+sa-east-1: CASE_OPENED	2026-12-19T00:09:32.857000-07:00 | quota 0.0
+=== Civo quota
+         Instance Count : 0/16
+                CPUCore : 0/16
+          RAM Megabytes : 0/64512
+         Disk Gigabytes : 0/400
+=== Civo B300 size (lon1)
+an.g1.b300sxm.x8 | Extra Large - NVIDIA B300 - 288GB | cpu 80 | ram_mb 1875968

@@ -1,0 +1,36 @@
+# Poll the new Lambda instance until it is active and has an IP address
+# Captured from the session transcript, tool output index 31. Call issued (time not recorded in the transcript) UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1; ID=<lambda-instance-id>
+for i in $(seq 1 26); do
+  r=$(curl -s -H "Authorization: Bearer $KEY" $B/instances/$ID | python3 -I -c "import json,sys; d=json.load(sys.stdin).get('data',{}); print(d.get('status'),d.get('ip'),d.get('region',{}).get('name'))")
+  echo "$(date -u +%H:%M:%SZ) $r"
+  case "$r" in active*) break;; esac
+  sleep 20
+done
+
+## Output
+
+07:24:32Z booting None us-west-5
+07:24:52Z booting <node-ip> us-west-5
+07:25:13Z booting <node-ip> us-west-5
+07:25:33Z booting <node-ip> us-west-5
+07:25:53Z booting <node-ip> us-west-5
+07:26:13Z booting <node-ip> us-west-5
+07:26:34Z booting <node-ip> us-west-5
+07:26:54Z booting <node-ip> us-west-5
+07:27:14Z booting <node-ip> us-west-5
+07:27:34Z booting <node-ip> us-west-5
+07:27:55Z booting <node-ip> us-west-5
+07:28:15Z booting <node-ip> us-west-5
+07:28:35Z booting <node-ip> us-west-5
+07:28:55Z booting <node-ip> us-west-5
+07:29:16Z booting <node-ip> us-west-5
+07:29:36Z booting <node-ip> us-west-5
+07:29:56Z booting <node-ip> us-west-5
+07:30:16Z booting <node-ip> us-west-5
+07:30:37Z active <node-ip> us-west-5

@@ -1,0 +1,13 @@
+# Track download progress on the node every 30 seconds until it finishes or nine minutes pass
+# Captured from the session transcript, tool output index 35. Call issued 2026-12-19T07:32:25.521Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+# NOTE: this file holds only the command that started the progress watcher. Its output went to a background task and is in evidence/32.
+
+## Command
+
+L=<scratch>/lssh
+$L 'for i in $(seq 1 17); do sz=$(du -s --block-size=1G ~/.cache/huggingface | cut -f1); if pgrep -f "hf download" >/dev/null; then st=running; else st=DONE; fi; echo "$(date -u +%H:%M:%SZ) ${sz} GiB $st"; [ $st = DONE ] && break; sleep 30; done; echo "--- download log tail"; tail -c 400 ~/logs/download.log | tr "\r" "\n" | tail -3; echo "--- pull"; tail -2 ~/logs/pull.log; sudo docker images --format "{{.Repository}}:{{.Tag}} {{.Size}}" | head -3' 2>&1
+
+## Output
+
+Command was moved to the background (ID: bjzrep47h) so that a message that arrived while it was running can reach you; it was not interrupted. Output is being written to: <tmp-path> You will be notified when it completes. Until then it has not finished, whatever its output shows, so do not start a step that needs its result. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.

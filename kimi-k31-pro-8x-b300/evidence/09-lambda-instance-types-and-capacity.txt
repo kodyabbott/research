@@ -1,0 +1,39 @@
+# List Lambda instance types with price and which regions have capacity right now
+# Captured from the session transcript, tool output index 28. Call issued (time not recorded in the transcript) UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+[ -n "$KEY" ] || { echo "empty key"; exit 1; }
+for H in cloud.lambda.ai cloud.lambdalabs.com; do
+  code=$(curl -s -o <scratch>/lambda-types.json -w '%{http_code}' -H "Authorization: Bearer $KEY" "https://$H/api/v1/instance-types")
+  echo "$H -> HTTP $code"; [ "$code" = "200" ] && { echo "$H" > <scratch>/lambda-host; break; }
+done
+python3 -I - <scratch>/lambda-types.json <<'EOF'
+import json,sys
+d=json.load(open(sys.argv[1]))
+if 'data' not in d: print(str(d)[:400]); sys.exit()
+rows=[]
+for name,v in d['data'].items():
+    it=v['instance_type']; regs=[r['name'] for r in v.get('regions_with_capacity_available',[])]
+    rows.append((it.get('price_cents_per_hour',0),name,it.get('description'),it.get('specs',{}),regs))
+for p,name,desc,specs,regs in sorted(rows,reverse=True)[:12]:
+    print(f"${p/100:>7.2f}/hr | {name} | {desc} | gpus {specs.get('gpus')} vcpus {specs.get('vcpus')} ram {specs.get('memory_gib')}GiB disk {specs.get('storage_gib')}GiB | capacity: {regs or 'NONE'}")
+EOF
+
+## Output
+
+cloud.lambda.ai -> HTTP 200
+$  76.00/hr | gpu_8x_b300_e | 8x B300 (288 GB) | gpus 8 vcpus 208 ram 2900GiB disk 22528GiB | capacity: ['us-west-5']
+$  61.52/hr | gpu_8x_b200_sxm6 | 8x B200 (180 GB SXM6) | gpus 8 vcpus 208 ram 2900GiB disk 22528GiB | capacity: NONE
+$  61.52/hr | gpu_8x_b200_1800gib_e | 8x B200 (180 GB, 1800 GiB RAM) | gpus 8 vcpus 208 ram 1800GiB disk 22528GiB | capacity: NONE
+$  36.72/hr | gpu_8x_h100_sxm5 | 8x H100 (80 GB SXM5) | gpus 8 vcpus 208 ram 1800GiB disk 22528GiB | capacity: NONE
+$  25.52/hr | gpu_8x_a100_80gb_sxm4 | 8x A100 (80 GB SXM4) | gpus 8 vcpus 240 ram 1800GiB disk 20480GiB | capacity: ['us-east-1', 'us-midwest-1']
+$  18.76/hr | gpu_4x_h100_sxm5 | 4x H100 (80 GB SXM5) | gpus 4 vcpus 104 ram 900GiB disk 11264GiB | capacity: NONE
+$  15.92/hr | gpu_8x_a100 | 8x A100 (40 GB SXM4) | gpus 8 vcpus 124 ram 1800GiB disk 6144GiB | capacity: ['us-east-1', 'us-west-1', 'us-west-2']
+$  15.78/hr | gpu_2x_b200_sxm6 | 2x B200 (180 GB SXM6) | gpus 2 vcpus 52 ram 720GiB disk 5632GiB | capacity: NONE
+$   9.58/hr | gpu_2x_h100_sxm5 | 2x H100 (80 GB SXM5) | gpus 2 vcpus 52 ram 450GiB disk 5632GiB | capacity: ['us-south-3']
+$   7.99/hr | gpu_1x_b200_sxm6 | 1x B200 (180 GB SXM6) | gpus 1 vcpus 26 ram 360GiB disk 2816GiB | capacity: NONE
+$   7.96/hr | gpu_4x_a100 | 4x A100 (40 GB PCIe) | gpus 4 vcpus 120 ram 800GiB disk 1024GiB | capacity: NONE
+$   6.32/hr | gpu_8x_v100_n | 8x Tesla V100 (16 GB) | gpus 8 vcpus 88 ram 448GiB disk 6041GiB | capacity: NONE

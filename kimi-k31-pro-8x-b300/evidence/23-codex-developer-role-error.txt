@@ -1,0 +1,19 @@
+# Set the Kimi profile's reasoning effort to a value the model accepts and rerun the Codex test
+# Captured from the session transcript, tool output index 53. Call issued 2026-12-19T08:09:47.097Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+printf 'model = "moonshotai/Kimi-K3.1-Pro"\nmodel_provider = "kimi"\nmodel_reasoning_effort = "high"\n' > ~/.codex/kimi.config.toml
+cd <scratch>/codex-test && (codex exec -p kimi -s read-only --skip-git-repo-check "Reply with exactly one word: ready" </dev/null 2>&1 & pid=$!; (sleep 100; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "^warning: Under-development" | tail -8 | cut -c1-200
+
+## Output
+
+--------
+user
+Reply with exactly one word: ready
+warning: Model metadata for `moonshotai/Kimi-K3.1-Pro` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+2026-12-19T08:09:49.207423Z ERROR codex_models_manager::manager: failed to refresh available models: stream disconnected before completion: failed to decode models response: Data at line 1 column 485 
+2026-12-19T08:09:49.475337Z ERROR codex_models_manager::manager: failed to initialize model catalog: stream disconnected before completion: failed to decode models response: Data at line 1 column 485 
+ERROR: {"error":{"message":"Unknown message role 'developer' at index 0.","type":"BadRequestError","param":null,"code":400}}
+ERROR: {"error":{"message":"Unknown message role 'developer' at index 0.","type":"BadRequestError","param":null,"code":400}}

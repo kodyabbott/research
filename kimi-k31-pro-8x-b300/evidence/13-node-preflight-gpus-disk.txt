@@ -1,0 +1,47 @@
+# Connect to the node, copy the test script, and run the GPU, disk, and Docker checks
+# Captured from the session transcript, tool output index 33. Call issued 2026-12-19T07:31:01.445Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+cd "<session-folder>"
+cat > <scratch>/lssh <<'EOF'
+#!/bin/bash
+exec ssh -i "$HOME/.ssh/lambda_kimi" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=20 -o ServerAliveInterval=30 ubuntu@<node-ip> "$@"
+EOF
+chmod +x <scratch>/lssh; L=<scratch>/lssh
+$L 'echo ssh-ok; hostname' 2>&1 | tail -2
+scp -i "$HOME/.ssh/lambda_kimi" -o IdentitiesOnly=yes kimi-k31-b300-test.sh ubuntu@<node-ip>:~/ 2>&1 | tail -1
+$L 'chmod +x kimi-k31-b300-test.sh; ./kimi-k31-b300-test.sh preflight 2>&1 | tail -40; echo "--- extra"; lsb_release -ds; lsblk -d -o NAME,SIZE,TYPE | head -20; which hf huggingface-cli python3 pip 2>&1; docker images --format "{{.Repository}}:{{.Tag}}" 2>&1 | head' 2>&1
+
+## Output
+
+ssh-ok
+<node-hostname>
+index, name, memory.total [MiB]
+0, NVIDIA B300 SXM6 AC, 275040 MiB
+1, NVIDIA B300 SXM6 AC, 275040 MiB
+2, NVIDIA B300 SXM6 AC, 275040 MiB
+3, NVIDIA B300 SXM6 AC, 275040 MiB
+4, NVIDIA B300 SXM6 AC, 275040 MiB
+5, NVIDIA B300 SXM6 AC, 275040 MiB
+6, NVIDIA B300 SXM6 AC, 275040 MiB
+7, NVIDIA B300 SXM6 AC, 275040 MiB
+--- disk (need ~1.7 TB free where /home/ubuntu/.cache/huggingface lives)
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/vda1        11T   24G   11T   1% /
+--- docker
+Docker version 29.9.2, build a82e528
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock
+GPU-in-docker check failed: fix before continuing
+--- extra
+Ubuntu 24.04.5 LTS
+NAME   SIZE TYPE
+loop0 61.3M loop
+loop1   74M loop
+loop2 44.7M loop
+vda     22T disk
+vdb    420K disk
+/usr/bin/python3
+/usr/bin/pip
+permission denied while trying to connect to the docker API at unix:///var/run/docker.sock

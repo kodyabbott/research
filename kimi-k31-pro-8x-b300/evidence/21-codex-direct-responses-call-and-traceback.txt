@@ -1,0 +1,25 @@
+# Call the server's responses endpoint directly and read its recent error log lines
+# Captured from the session transcript, tool output index 51. Call issued 2026-12-19T08:09:32.070Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+echo "--- direct /v1/responses"; curl -s -m 60 http://localhost:8000/v1/responses -H "Content-Type: application/json" -d '{"model":"moonshotai/Kimi-K3.1-Pro","input":"Reply with exactly one word: ready","max_output_tokens":200}' | head -c 500; echo; echo "--- server log (recent non-200)"; <scratch>/lssh 'sudo docker logs --since 6m kimi 2>&1 | grep -v -E "deprecated|opaque" | grep -E "responses|ERROR|error|40[0-9]|422|50[0-9]|Traceback" | tail -12 | cut -c1-300' 2>&1
+
+## Output
+
+--- direct /v1/responses
+{"id":"resp_812973d8681bab06","created_at":1797667772,"incomplete_details":null,"instructions":null,"metadata":null,"model":"moonshotai/Kimi-K3.1-Pro","object":"response","output":[{"id":"rs_8823150e663a645c","summary":[],"type":"reasoning","content":[{"text":"Kimi should respond exactly one word ready. Should note case? User says Reply with exactly one word: ready. So respond ready no punctuation. Should just respond.","type":"reasoning_text"}],"encrypted_content":null,"status":null},{"id":"msg
+--- server log (recent non-200)
+  File "/usr/local/lib/python3.12/dist-packages/uvicorn/protocols/http/httptools_impl.py", line 422, in run_asgi
+  File "/usr/local/lib/python3.12/dist-packages/starlette/middleware/errors.py", line 186, in __call__
+  File "/usr/local/lib/python3.12/dist-packages/starlette/middleware/errors.py", line 164, in __call__
+  File "/usr/local/lib/python3.12/dist-packages/vllm/entrypoints/openai/responses/api_router.py", line 65, in create_responses
+    generator = await handler.create_responses(request, raw_request)
+  File "/usr/local/lib/python3.12/dist-packages/vllm/entrypoints/openai/responses/serving.py", line 324, in create_responses
+  File "/usr/local/lib/python3.12/dist-packages/vllm/entrypoints/openai/responses/serving.py", line 377, in _create_responses
+  File "/usr/local/lib/python3.12/dist-packages/vllm/entrypoints/openai/responses/serving.py", line 307, in _render_resolved_response_inputs
+    return await self.online_renderer.render_responses(
+  File "/usr/local/lib/python3.12/dist-packages/vllm/renderers/online_renderer.py", line 382, in render_responses
+  File "/usr/local/lib/python3.12/dist-packages/vllm/renderers/base.py", line 1403, in render_chat_async
+INFO:     172.17.0.1:59428 - "POST /v1/responses HTTP/1.1" 200 OK

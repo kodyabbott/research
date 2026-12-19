@@ -1,0 +1,20 @@
+# List the Lambda account's running instances, SSH keys, and filesystems
+# Captured from the session transcript, tool output index 29. Call issued 2026-12-19T07:23:11.209Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+KEY=$(security find-generic-password -a "$USER" -s lambda-api-key -w 2>/dev/null) || { echo "Keychain read failed or was denied"; exit 1; }
+B=https://cloud.lambda.ai/api/v1
+echo "--- running instances"; curl -s -H "Authorization: Bearer $KEY" $B/instances | python3 -I -c "import json,sys; d=json.load(sys.stdin); x=d.get('data',d); print(len(x),'instances') if isinstance(x,list) else print(str(d)[:300]); [print(' ',i.get('name'),i.get('instance_type',{}).get('name'),i.get('status'),i.get('region',{}).get('name')) for i in (x if isinstance(x,list) else [])]"
+echo "--- ssh keys"; curl -s -H "Authorization: Bearer $KEY" $B/ssh-keys | python3 -I -c "import json,sys; d=json.load(sys.stdin); x=d.get('data',d); print(len(x),'keys') if isinstance(x,list) else print(str(d)[:300]); [print(' ',k.get('name'),'|',(k.get('public_key') or '')[:40]+'...') for k in (x if isinstance(x,list) else [])]"
+echo "--- filesystems"; curl -s -H "Authorization: Bearer $KEY" $B/file-systems | python3 -I -c "import json,sys; d=json.load(sys.stdin); x=d.get('data',d); print(len(x),'filesystems') if isinstance(x,list) else print(str(d)[:300])"
+
+## Output
+
+--- running instances
+0 instances
+--- ssh keys
+0 keys
+--- filesystems
+0 filesystems

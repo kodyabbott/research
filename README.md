@@ -19,6 +19,7 @@ See [CLAUDE.md](CLAUDE.md) for full agent instructions.
 
 ## Projects
 
+- [Kimi K3.1 Pro on one rented 8x B300 node](kimi-k31-pro-8x-b300/) -- A 1,561 GB open-weight model from launch request to first answer in about 28 minutes on one Lambda node: where a node could be had on the day, two Codex CLI failures with a small proxy fix for one, redacted raw outputs, and RFC 3161 timestamps
 - [Qwen4-35B-A3B on the M5 Max](qwen4-35b-a3b-m5-max/) -- 8-bit MLX generation at 128, 2,048 and 8,192 input tokens, with raw runs and a reproduction script
 - [jensen-gtc-agent-safety](jensen-gtc-agent-safety/) -- Jensen Huang's GTC comments on AI agent capability constraints
 - [simon-willison-lenny-podcast](simon-willison-lenny-podcast/) -- Simon Willison on Lenny's Podcast: AI state of the union, lethal trifecta, and agent security

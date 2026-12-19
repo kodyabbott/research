@@ -1,0 +1,35 @@
+# Point both Codex configs at the proxy and test that Codex can run a shell command through Kimi on the node
+# Captured from the session transcript, tool output index 68. Call issued 2026-12-19T08:29:04.573Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+S=<scratch>
+$S/lssh 'sed -i "s#http://127.0.0.1:8000/v1#http://127.0.0.1:8001/v1#" ~/.codex/config.toml; grep base_url ~/.codex/config.toml
+cd ~/codex-test && (codex exec -p kimi -s read-only --skip-git-repo-check "Run the shell command: nvidia-smi -L | wc -l   Then tell me the number it printed and nothing else." </dev/null 2>&1 & pid=$!; (sleep 120; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development|^warning" | tail -12 | cut -c1-220; echo "--- proxy log"; tail -4 ~/logs/proxy.log' 2>&1
+sed -i '' 's#base_url = "http://localhost:8000/v1"#base_url = "http://localhost:8001/v1"#' ~/.codex/config.toml; grep -n -A3 "model_providers.kimi" ~/.codex/config.toml
+
+## Output
+
+base_url = "http://127.0.0.1:8001/v1"
+2026-12-19T08:29:10.164322Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+ exited 1:
+exec
+/bin/bash -lc 'nvidia-smi -L | wc -l' in /home/ubuntu/codex-test
+2026-12-19T08:29:15.012816Z ERROR codex_app_server::bespoke_event_handling: client approval request failed
+2026-12-19T08:29:15.017059Z ERROR codex_core::tools::router: error=exec_command failed: CreateProcess { message: "Rejected(\"approval request failed\")" }
+ exited 1:
+codex
+Unable to determine: command execution was blocked.
+tokens used
+6,582
+Unable to determine: command execution was blocked.
+--- proxy log
+POST /v1/responses -> 200 [developer->system x2]
+POST /v1/responses -> 200 [developer->system x2]
+POST /v1/responses -> 200 [developer->system x2]
+POST /v1/responses -> 200 [developer->system x2]
+196:[model_providers.kimi]
+197-name = "Kimi on Lambda"
+198-base_url = "http://localhost:8001/v1"
+199-wire_api = "responses"
