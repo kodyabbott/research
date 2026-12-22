@@ -1,0 +1,79 @@
+# Read the AWS 8x B300 instance's network, storage and hibernation details, and current S3 and EBS storage prices
+# Captured from the session transcript, tool output index 29. Call issued 2026-12-20T19:04:18.618Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+date -u +"checked %H:%M:%SZ"
+echo "=== p6-b300.48xlarge network, EBS, hibernation, root device"
+aws ec2 describe-instance-types --region us-east-1 --instance-types p6-b300.48xlarge --query 'InstanceTypes[0].{net:NetworkInfo.NetworkPerformance,cards:NetworkInfo.MaximumNetworkCards,ebsOpt:EbsInfo.EbsOptimizedInfo,hibernate:HibernationSupported,store:InstanceStorageInfo,root:SupportedRootDeviceTypes,usage:SupportedUsageClasses}' --output json 2>&1 | head -60
+echo "=== vCPU quota vs need: spot quota us-east-1"; aws service-quotas get-service-quota --region us-east-1 --service-code ec2 --quota-code L-7212CCBC --query 'Quota.[QuotaName,Value]' --output text 2>&1
+echo "=== S3 Standard storage price, us-east-1"
+aws pricing get-products --region us-east-1 --service-code AmazonS3 --filters Type=TERM_MATCH,Field=regionCode,Value=us-east-1 Type=TERM_MATCH,Field=volumeType,Value=Standard Type=TERM_MATCH,Field=storageClass,Value="General Purpose" --max-results 5 --query 'PriceList' --output json 2>&1 | python3 -I -c "
+import json,sys
+for p in json.load(sys.stdin):
+    p=json.loads(p)
+    for t in p['terms']['OnDemand'].values():
+        for d in t['priceDimensions'].values(): print(' ',d['description'])"
+echo "=== EBS gp3 / io2 storage price, us-east-1"
+for V in gp3 io2; do aws pricing get-products --region us-east-1 --service-code AmazonEC2 --filters Type=TERM_MATCH,Field=regionCode,Value=us-east-1 Type=TERM_MATCH,Field=productFamily,Value=Storage Type=TERM_MATCH,Field=volumeApiName,Value=$V --max-results 5 --query 'PriceList' --output json 2>&1 | python3 -I -c "
+import json,sys
+for p in json.load(sys.stdin):
+    p=json.loads(p); a=p['product']['attributes']
+    print(' ',a.get('volumeApiName'),'max throughput:',a.get('maxThroughputvolume'),'max size:',a.get('maxVolumeSize'))
+    for t in p['terms']['OnDemand'].values():
+        for d in t['priceDimensions'].values(): print('   ',d['description'])"; done
+
+## Output
+
+checked 19:04:23Z
+=== p6-b300.48xlarge network, EBS, hibernation, root device
+{
+    "net": "6400 Gigabit",
+    "cards": 17,
+    "ebsOpt": {
+        "BaselineBandwidthInMbps": 100000,
+        "BaselineThroughputInMBps": 12500.0,
+        "BaselineIops": 400000,
+        "MaximumBandwidthInMbps": 100000,
+        "MaximumThroughputInMBps": 12500.0,
+        "MaximumIops": 400000
+    },
+    "hibernate": false,
+    "store": {
+        "TotalSizeInGB": 30400,
+        "Disks": [
+            {
+                "SizeInGB": 3800,
+                "Count": 8,
+                "Type": "ssd"
+            }
+        ],
+        "NvmeSupport": "required",
+        "EncryptionSupport": "required"
+    },
+    "root": [
+        "ebs"
+    ],
+    "usage": [
+        "capacity-block",
+        "on-demand",
+        "spot"
+    ]
+}
+=== vCPU quota vs need: spot quota us-east-1
+All P Spot Instance Requests	192.0
+=== S3 Standard storage price, us-east-1
+  $0.022 per GB - next 450 TB / month of storage used
+  $0.021 per GB - storage used / month over 500 TB
+  $0.023 per GB - first 50 TB / month of storage used
+=== EBS gp3 / io2 storage price, us-east-1
+  gp3 max throughput: 2000 MiB/s max size: 64 TiB
+    $0.08 per GB-month of General Purpose (gp3) provisioned storage - US East (N. Virginia)
+  gp3 max throughput: 2000 MiB/s max size: 64 TiB
+    $0.1600 per GB-month of General Purpose (gp3) with multi-az-1 configuration provisioned storage - US East (N. Virginia)
+  io2 max throughput: 4000 MiB/s max size: 64 TiB
+    $0.125 per GB-month of Provisioned IOPS SSD (io2)  provisioned storage - US East (Northern Virginia)
+  io2 max throughput: 4000 MiB/s max size: 64 TiB
+    $0.2500 per GB-month of Provisioned IOPS SSD (io2) with multi-az-1 configuration provisioned storage - US East (N. Virginia)

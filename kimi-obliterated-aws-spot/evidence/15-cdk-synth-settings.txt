@@ -1,0 +1,55 @@
+# Synthesize the CDK app and print the key settings in each generated template
+# Captured from the session transcript, tool output index 52. Call issued 2026-12-20T19:39:16.276Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+MYIP=$(curl -s --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')
+npx cdk synth -q -c sshCidr=$MYIP/32 -c desired=1 2>&1 | sed -E 's/[0-9]{12}/<acct>/g' | tail -15
+echo "=== resource types per stack"; for s in KimiSpotStorage KimiSpotCompute; do echo "-- $s"; python3 -I - cdk.out/$s.template.json <<'EOF'
+import json,sys,collections
+t=json.load(open(sys.argv[1]))
+c=collections.Counter(r['Type'] for r in t['Resources'].values()); print(dict(c))
+for n,r in t['Resources'].items():
+    p=r.get('Properties',{})
+    if r['Type']=='AWS::EC2::Volume': print(' volume',{k:p.get(k) for k in ('AvailabilityZone','Size','VolumeType','Iops','Throughput','Encrypted')}, r.get('DeletionPolicy'))
+    if r['Type']=='AWS::IAM::Policy':
+        for st in p['PolicyDocument']['Statement']: print(' policy', st.get('Action'), '| cond:', st.get('Condition'), '| res:', json.dumps(st.get('Resource'))[:230])
+    if r['Type']=='AWS::EC2::SecurityGroup': print(' sg ingress',[ (i.get('IpProtocol'),i.get('FromPort'),i.get('CidrIp','')[:6]+'x.x/32') for i in p.get('SecurityGroupIngress',[])])
+    if r['Type']=='AWS::EC2::LaunchTemplate':
+        d=p['LaunchTemplateData']; print(' lt', d.get('ImageId'), d.get('InstanceType'), d.get('MetadataOptions'), d.get('BlockDeviceMappings'), 'market:', d.get('InstanceMarketOptions'))
+    if r['Type']=='AWS::AutoScaling::AutoScalingGroup': print(' asg', {k:p.get(k) for k in ('MinSize','MaxSize','DesiredCapacity')}, json.dumps(p.get('MixedInstancesPolicy',{}).get('InstancesDistribution')))
+    if r['Type']=='AWS::EC2::Subnet': print(' subnet', p.get('AvailabilityZone'), p.get('CidrBlock'), 'publicIp', p.get('MapPublicIpOnLaunch'))
+EOF
+done
+
+## Output
+
+AI agent detected
+WARNING No cross-stack-reference strength configured, defaulting to "strong". We recommend you set feature flag "@aws-cdk/core:defaultCrossStackReferences" to "both", then deploy everywhere, then set it to "weak". Alternatively, set it to "strong" explicitly to lock in the current producer-protecting behavior. (See: https://github.com/aws/aws-cdk/blob/main/packages/aws-cdk-lib/README.md#reference-strength) (Construct Annotations)
+   KimiSpotCompute
+   Acknowledge with 'Annotation::@aws-cdk/core:crossStackReferencesDefaultStrong'
+
+lib/compute-stack.ts:106:17
+WARNING desiredCapacity has been configured. Be aware this will reset the size of your AutoScalingGroup on every deployment. See https://github.com/aws/aws-cdk/issues/5215 (Construct Annotations)
+   KimiSpotCompute/Group
+   Acknowledge with 'Annotation::@aws-cdk/aws-autoscaling:desiredCapacitySet'
+Successfully synthesized to <repo-root>/kimi-obliterated-aws-spot/infra/cdk.out
+Supply a stack id (KimiSpotStorage, KimiSpotCompute) to display its template.
+87 feature flags are not configured. Run 'cdk flags --unstable=flags' to learn more.
+=== resource types per stack
+-- KimiSpotStorage
+{'AWS::S3::Bucket': 1, 'AWS::S3::BucketPolicy': 1, 'Custom::S3AutoDeleteObjects': 1, 'AWS::IAM::Role': 1, 'AWS::Lambda::Function': 1, 'AWS::EC2::Volume': 1, 'AWS::CDK::Metadata': 1}
+ volume {'AvailabilityZone': 'us-east-1b', 'Size': 1700, 'VolumeType': 'gp3', 'Iops': 8000, 'Throughput': 2000, 'Encrypted': True} Delete
+-- KimiSpotCompute
+{'AWS::EC2::VPC': 1, 'AWS::EC2::Subnet': 1, 'AWS::EC2::RouteTable': 1, 'AWS::EC2::SubnetRouteTableAssociation': 1, 'AWS::EC2::Route': 1, 'AWS::EC2::InternetGateway': 1, 'AWS::EC2::VPCGatewayAttachment': 1, 'AWS::EC2::VPCEndpoint': 1, 'AWS::EC2::SecurityGroup': 1, 'AWS::IAM::Role': 1, 'AWS::IAM::Policy': 1, 'AWS::EC2::KeyPair': 1, 'AWS::IAM::InstanceProfile': 1, 'AWS::EC2::LaunchTemplate': 1, 'AWS::AutoScaling::AutoScalingGroup': 1, 'AWS::CDK::Metadata': 1}
+ subnet us-east-1b 10.42.0.0/24 publicIp True
+ sg ingress [('tcp', 22, '<ip>/32')]
+ policy ['s3:GetObject*', 's3:GetBucket*', 's3:List*', 's3:DeleteObject*', 's3:PutObject', 's3:PutObjectLegalHold', 's3:PutObjectRetention', 's3:PutObjectTagging', 's3:PutObjectVersionTagging', 's3:Abort*'] | cond: None | res: [{"Fn::ImportValue": "KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}, {"Fn::Join": ["", [{"Fn::ImportValue": "KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}, "/weights/*"]]}]
+ policy ['s3:GetObject*', 's3:GetBucket*', 's3:List*'] | cond: None | res: [{"Fn::ImportValue": "KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}, {"Fn::Join": ["", [{"Fn::ImportValue": "KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}, "/boot/*"]]}]
+ policy ['ec2:AttachVolume', 'ec2:DetachVolume'] | cond: None | res: {"Fn::Join": ["", ["arn:aws:ec2:us-east-1:<aws-account-id>:volume/", {"Fn::ImportValue": "KimiSpotStorage:ExportsOutputFnGetAttWeightsVolumeVolumeId63D6AC5E"}]]}
+ policy ['ec2:AttachVolume', 'ec2:DetachVolume'] | cond: {'StringEquals': {'aws:ResourceTag/Project': 'kimi-spot'}} | res: "arn:aws:ec2:us-east-1:<aws-account-id>:instance/*"
+ policy ec2:DescribeVolumes | cond: None | res: "*"
+ lt ami-0f3444b701cb8ef7c p6-b300.48xlarge {'HttpPutResponseHopLimit': 1, 'HttpTokens': 'required'} [{'DeviceName': '/dev/sda1', 'Ebs': {'DeleteOnTermination': True, 'Encrypted': True, 'VolumeSize': 200, 'VolumeType': 'gp3'}}] market: None
+ asg {'MinSize': '0', 'MaxSize': '1', 'DesiredCapacity': '1'} {"OnDemandBaseCapacity": 0, "OnDemandPercentageAboveBaseCapacity": 0, "SpotAllocationStrategy": "price-capacity-optimized"}

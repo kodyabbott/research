@@ -1,0 +1,37 @@
+# Read the AWS 8x B300 instance specs and zones, and re-check Lambda capacity
+# Captured from the session transcript, tool output index 25. Call issued 2026-12-20T18:55:40.375Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+date -u +"checked %H:%M:%SZ"
+aws ec2 describe-instance-types --region us-east-1 --instance-types p6-b300.48xlarge --query 'InstanceTypes[].[InstanceType,VCpuInfo.DefaultVCpus,MemoryInfo.SizeInMiB,GpuInfo.Gpus[0].Count,GpuInfo.Gpus[0].Name,GpuInfo.TotalGpuMemoryInMiB,InstanceStorageInfo.TotalSizeInGB,InstanceStorageInfo.Disks[0].Count,join(`,`,SupportedUsageClasses)]' --output text 2>&1 | cut -c1-300
+echo "=== P-family types offered in us-east-1 with Blackwell GPUs"
+aws ec2 describe-instance-types --region us-east-1 --filters "Name=instance-type,Values=p6*" --query 'InstanceTypes[].[InstanceType,VCpuInfo.DefaultVCpus,GpuInfo.Gpus[0].Count,GpuInfo.Gpus[0].Name,GpuInfo.TotalGpuMemoryInMiB,InstanceStorageInfo.TotalSizeInGB]' --output text 2>&1 | sort | cut -c1-200
+echo "=== which us-east-1 zones offer p6-b300.48xlarge"
+aws ec2 describe-instance-type-offerings --region us-east-1 --location-type availability-zone --filters Name=instance-type,Values=p6-b300.48xlarge --query 'InstanceTypeOfferings[].Location' --output text 2>&1
+echo "=== Lambda capacity recheck"
+KEY=<local-credential-lookup> && curl -s --max-time 40 -H "Authorization: Bearer $KEY" https://cloud.lambda.ai/api/v1/instance-types | python3 -I -c "
+import json,sys
+d=json.load(sys.stdin)['data']
+for n in ['gpu_8x_b300_e','gpu_8x_b200_sxm6','gpu_2x_b200_sxm6','gpu_1x_b200_sxm6','gpu_2x_h100_sxm5','gpu_8x_h100_sxm5']:
+    v=d.get(n)
+    if v: print(n, v['instance_type']['price_cents_per_hour']/100, [r['name'] for r in v['regions_with_capacity_available']] or 'NONE')"
+
+## Output
+
+checked 18:55:40Z
+p6-b300.48xlarge	192	4194304	8	B300	2200320	30400	8	capacity-block,on-demand,spot
+=== P-family types offered in us-east-1 with Blackwell GPUs
+p6-b200.48xlarge	192	8	B200	1466872	30400
+p6-b300.48xlarge	192	8	B300	2200320	30400
+=== which us-east-1 zones offer p6-b300.48xlarge
+us-east-1d	us-east-1b
+=== Lambda capacity recheck
+gpu_8x_b300_e 76.0 NONE
+gpu_8x_b200_sxm6 61.52 NONE
+gpu_2x_b200_sxm6 15.78 NONE
+gpu_1x_b200_sxm6 7.99 NONE
+gpu_2x_h100_sxm5 9.58 ['us-south-2', 'us-south-3', 'us-southeast-1']
+gpu_8x_h100_sxm5 36.72 ['us-south-2', 'us-south-3', 'us-southeast-1']

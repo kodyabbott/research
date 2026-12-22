@@ -1,0 +1,56 @@
+# Commit the project files, re-check spot availability, then deploy the compute stack, which requests the 8x B300 spot node
+# Captured from the session transcript, tool output index 55. Call issued 2026-12-20T19:41:55.039Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+cd <repo-root> && git add kimi-obliterated-aws-spot && git status --short | head -20 && git commit -q -m "Add CDK stacks and node boot script for Kimi K3.1 Pro OBLITERATED on AWS spot" && git log --oneline -1
+cd kimi-obliterated-aws-spot/infra && export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+echo "=== last check before the paid launch"; date -u +"%H:%M:%SZ"
+aws ec2 get-spot-placement-scores --instance-types p6-b300.48xlarge --target-capacity 1 --single-availability-zone --region-names us-east-1 --query 'SpotPlacementScores[].[AvailabilityZoneId,Score]' --output text
+aws ec2 describe-spot-price-history --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --availability-zone us-east-1b --max-items 1 --query 'SpotPriceHistory[0].[AvailabilityZone,SpotPrice,Timestamp]' --output text | head -1
+MYIP=$(curl -s --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')
+date -u +"compute deploy started %H:%M:%SZ"
+npx cdk deploy KimiSpotCompute -c sshCidr=$MYIP/32 -c desired=1 --require-approval never --progress events 2>&1 | grep -E 'CREATE_COMPLETE|FAILED|ROLLBACK|✅|❌|Deployment time|Error|error' | sed -E 's/[0-9]{12}/<acct>/g' | cut -c1-170 | tail -30
+date -u +"compute deploy finished %H:%M:%SZ"
+
+## Output
+
+A  kimi-obliterated-aws-spot/infra/.gitignore
+A  kimi-obliterated-aws-spot/infra/bin/app.ts
+A  kimi-obliterated-aws-spot/infra/cdk.json
+A  kimi-obliterated-aws-spot/infra/lib/compute-stack.ts
+A  kimi-obliterated-aws-spot/infra/lib/storage-stack.ts
+A  kimi-obliterated-aws-spot/infra/tsconfig.json
+A  kimi-obliterated-aws-spot/node/bootstrap.sh
+A  kimi-obliterated-aws-spot/node/manifest.json
+A  kimi-obliterated-aws-spot/node/verify.py
+<local-commit> Add CDK stacks and node boot script for Kimi K3.1 Pro OBLITERATED on AWS spot
+=== last check before the paid launch
+19:42:05Z
+use1-az6	9
+use1-az2	1
+us-east-1b	71.170100	2026-12-20T14:00:00+00:00
+compute deploy started 19:42:07Z
+✅  KimiSpotStorage
+✨  Deployment time: 6.11s
+KimiSpotCompute |  1/17 | 12:42:35 PM | CREATE_COMPLETE         | AWS::CDK::Metadata                    | CDKMetadata/Default (CDKMetadata)
+KimiSpotCompute |  2/17 | 12:42:36 PM | CREATE_COMPLETE         | AWS::EC2::KeyPair                     | Key (Key961B73FD)
+KimiSpotCompute |  3/17 | 12:42:47 PM | CREATE_COMPLETE         | AWS::EC2::VPC                         | Vpc (Vpc8378EB38)
+KimiSpotCompute |  4/17 | 12:42:50 PM | CREATE_COMPLETE         | AWS::EC2::VPCGatewayAttachment        | Vpc/VPCGW (VpcVPCGWBF912B6E)
+KimiSpotCompute |  5/17 | 12:42:51 PM | CREATE_COMPLETE         | AWS::EC2::InternetGateway             | Vpc/IGW (VpcIGWD7BA715C)
+KimiSpotCompute |  6/17 | 12:42:51 PM | CREATE_COMPLETE         | AWS::IAM::Role                        | NodeRole (NodeRoleB5643E21)
+KimiSpotCompute |  7/17 | 12:42:52 PM | CREATE_COMPLETE         | AWS::EC2::Subnet                      | Vpc/publicSubnet1/Subnet (VpcpublicSubnet1Subnet2BB74ED7)
+KimiSpotCompute |  8/17 | 12:42:53 PM | CREATE_COMPLETE         | AWS::EC2::VPCEndpoint                 | Vpc/s3 (Vpcs3AD7F1CA6)
+KimiSpotCompute |  9/17 | 12:42:54 PM | CREATE_COMPLETE         | AWS::EC2::SubnetRouteTableAssociation | Vpc/publicSubnet1/RouteTableAssociation (VpcpublicSubnet1RouteTa
+KimiSpotCompute | 10/17 | 12:42:56 PM | CREATE_COMPLETE         | AWS::EC2::SecurityGroup               | Ssh (SshD3C75D03)
+KimiSpotCompute | 11/17 | 12:42:59 PM | CREATE_COMPLETE         | AWS::EC2::RouteTable                  | Vpc/publicSubnet1/RouteTable (VpcpublicSubnet1RouteTable15C15F8E
+KimiSpotCompute | 12/17 | 12:43:01 PM | CREATE_COMPLETE         | AWS::EC2::Route                       | Vpc/publicSubnet1/DefaultRoute (VpcpublicSubnet1DefaultRouteB88F
+KimiSpotCompute | 13/17 | 12:43:08 PM | CREATE_COMPLETE         | AWS::IAM::Policy                      | NodeRole/DefaultPolicy (NodeRoleDefaultPolicy84FA57C9)
+KimiSpotCompute | 14/17 | 12:45:03 PM | CREATE_COMPLETE         | AWS::IAM::InstanceProfile             | Node/Profile (NodeProfileE9379BCF)
+KimiSpotCompute | 15/17 | 12:45:06 PM | CREATE_COMPLETE         | AWS::EC2::LaunchTemplate              | Node (Node8BE85138)
+KimiSpotCompute | 16/17 | 12:45:12 PM | CREATE_COMPLETE         | AWS::AutoScaling::AutoScalingGroup    | Group/ASG (GroupASG3C6DFE3B)
+KimiSpotCompute | 17/17 | 12:45:13 PM | CREATE_COMPLETE         | AWS::CloudFormation::Stack            | KimiSpotCompute
+✅  KimiSpotCompute
+✨  Deployment time: 164.91s
+compute deploy finished 19:45:16Z

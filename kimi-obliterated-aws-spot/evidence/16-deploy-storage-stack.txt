@@ -1,0 +1,41 @@
+# Deploy the storage stack: the private S3 bucket and the 1,700 GiB fast EBS volume in us-east-1b
+# Captured from the session transcript, tool output index 53. Call issued 2026-12-20T19:39:31.021Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+date -u +"deploy started %H:%M:%SZ"
+npx cdk deploy KimiSpotStorage --require-approval never --progress events 2>&1 | grep -vE 'feature flags|AI agent|^$' | sed -E 's/[0-9]{12}/<acct>/g; s/vol-[0-9a-f]+/vol-<id>/g' | tail -22
+date -u +"deploy finished %H:%M:%SZ"
+aws cloudformation describe-stacks --stack-name KimiSpotStorage --query 'Stacks[0].Outputs[].[OutputKey,OutputValue]' --output text > <scratch>/kimi/storage-outputs.txt
+VOL=$(awk '$1=="VolumeId"{print $2}' <scratch>/kimi/storage-outputs.txt)
+aws ec2 describe-volumes --volume-ids $VOL --query 'Volumes[0].[State,AvailabilityZone,Size,VolumeType,Iops,Throughput,Encrypted]' --output text
+
+## Output
+
+deploy started 19:39:37Z
+KimiSpotStorage | 2/8 | 12:39:58 PM | CREATE_COMPLETE         | AWS::EC2::Volume            | WeightsVolume
+KimiSpotStorage | 3/8 | 12:40:05 PM | CREATE_COMPLETE         | AWS::S3::Bucket             | Weights (Weights79DEE8EF)
+KimiSpotStorage | 4/8 | 12:40:08 PM | CREATE_COMPLETE         | AWS::IAM::Role              | Custom::S3AutoDeleteObjectsCustomResourceProvider/Role (CustomS3AutoDeleteObjectsCustomResourceProviderRole3B1BD092)
+KimiSpotStorage | 4/8 | 12:40:09 PM | CREATE_IN_PROGRESS      | AWS::Lambda::Function       | Custom::S3AutoDeleteObjectsCustomResourceProvider/Handler (CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F)
+KimiSpotStorage | 4/8 | 12:40:09 PM | CREATE_IN_PROGRESS      | AWS::S3::BucketPolicy       | Weights/Policy (WeightsPolicy29544954)
+KimiSpotStorage | 4/8 | 12:40:10 PM | CREATE_IN_PROGRESS      | AWS::S3::BucketPolicy       | Weights/Policy (WeightsPolicy29544954) Resource creation Initiated
+KimiSpotStorage | 4/8 | 12:40:10 PM | CREATE_IN_PROGRESS      | AWS::Lambda::Function       | Custom::S3AutoDeleteObjectsCustomResourceProvider/Handler (CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F) Resource creation Initiated
+KimiSpotStorage | 5/8 | 12:40:11 PM | CREATE_COMPLETE         | AWS::S3::BucketPolicy       | Weights/Policy (WeightsPolicy29544954)
+KimiSpotStorage | 5/8 | 12:40:11 PM | CREATE_IN_PROGRESS      | AWS::Lambda::Function       | Custom::S3AutoDeleteObjectsCustomResourceProvider/Handler (CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F) Eventual consistency check initiated
+KimiSpotStorage | 6/8 | 12:40:16 PM | CREATE_COMPLETE         | AWS::Lambda::Function       | Custom::S3AutoDeleteObjectsCustomResourceProvider/Handler (CustomS3AutoDeleteObjectsCustomResourceProviderHandler9D90184F)
+KimiSpotStorage | 6/8 | 12:40:17 PM | CREATE_IN_PROGRESS      | Custom::S3AutoDeleteObjects | Weights/AutoDeleteObjectsCustomResource/Default (WeightsAutoDeleteObjectsCustomResourceA8061EF8)
+KimiSpotStorage | 6/8 | 12:40:19 PM | CREATE_IN_PROGRESS      | Custom::S3AutoDeleteObjects | Weights/AutoDeleteObjectsCustomResource/Default (WeightsAutoDeleteObjectsCustomResourceA8061EF8) Resource creation Initiated
+KimiSpotStorage | 7/8 | 12:40:19 PM | CREATE_COMPLETE         | Custom::S3AutoDeleteObjects | Weights/AutoDeleteObjectsCustomResource/Default (WeightsAutoDeleteObjectsCustomResourceA8061EF8)
+KimiSpotStorage | 8/8 | 12:40:20 PM | CREATE_COMPLETE         | AWS::CloudFormation::Stack  | KimiSpotStorage
+✅  KimiSpotStorage
+✨  Deployment time: 36.6s
+Outputs:
+KimiSpotStorage.BucketName = <bucket>
+KimiSpotStorage.VolumeId = vol-<id>
+Stack ARN:
+arn:aws:cloudformation:us-east-1:<acct>:stack/KimiSpotStorage/<uuid>
+✨  Total time: 47.58s
+deploy finished 19:40:25Z
+available	us-east-1b	1700	gp3	8000	2000	True

@@ -1,0 +1,207 @@
+# Fetch size, format, license and model card for each shortlisted model from the Hugging Face API
+# Captured from the session transcript, tool output index 12. Call issued 2026-12-20T18:45:06.849Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <scratch> && mkdir -p cards && python3 -I - <<'EOF'
+import json,urllib.request,urllib.parse
+ids="""OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED
+moeadham/Kimi-K3.1-Pro-abliterated
+lyber-ai/Kimi-K3.1-Pro-UNCENSORED-MXFP4
+OBLITERATUS/DeepSeek-V4.1-Flash-1017-obliterated
+0xSero/DeepSeek-V4.1-Flash-1214-Obliterated
+OpenUncensored/DeepSeek-V4.1-Flash-1214-Uncensored
+dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED
+mrfakename/DeepSeek-V4.1-Flash-1214-abliterated
+deepseek-ai/DeepSeek-V4.1-Flash-1214
+OBLITERATUS/Qwen4-35B-A3B-OBLITERATED
+orcarouter/Qwen4-35B-A3B-abliterated
+huihui-ai/Huihui-Qwen4-35B-A3B-abliterated
+OBLITERATUS/NemoChonk-Nano-95B-A7B-OBLITERATED
+OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored
+mistralai/NemoChonk-Flash-422B-A24B-Preview
+OBLITERATUS/Qwen3.8-27B-OBLITERATED
+audnai/penclaw-GLM-5.3-abliterated
+dealignai/GLM-5.3-ABLITERATED-NVFP4
+OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored""".split()
+for i in ids:
+    try:
+        d=json.load(urllib.request.urlopen(f"https://huggingface.co/api/models/{i}?blobs=true",timeout=40))
+    except Exception as e:
+        print(i,'ERR',e); continue
+    sib=d.get('siblings',[])
+    tot=sum((s.get('size') or 0) for s in sib)
+    st=sum((s.get('size') or 0) for s in sib if s['rfilename'].endswith('.safetensors'))
+    gg=sum((s.get('size') or 0) for s in sib if s['rfilename'].endswith('.gguf'))
+    cd=d.get('cardData') or {}
+    sf=d.get('safetensors') or {}
+    print(f"\n{i}\n  sha={d.get('sha')} modified={d.get('lastModified','')[:10]} likes={d.get('likes')} dl={d.get('downloads')} gated={d.get('gated')}")
+    print(f"  files={len(sib)} total={tot/1e9:.1f}GB safetensors={st/1e9:.1f}GB gguf={gg/1e9:.1f}GB params={sf.get('total')} dtypes={list((sf.get('parameters') or {}).keys())}")
+    print(f"  license={cd.get('license')} base={cd.get('base_model')} lib={d.get('library_name')} pipeline={d.get('pipeline_tag')}")
+    print(f"  tags={[t for t in d.get('tags',[]) if not t.startswith(('arxiv','region','license','base_model'))][:14]}")
+    print("  nonweight files:",[s['rfilename'] for s in sib if not s['rfilename'].endswith(('.safetensors','.gguf'))][:25])
+    try:
+        r=urllib.request.urlopen(f"https://huggingface.co/{i}/raw/main/README.md",timeout=40).read()
+        open('cards/'+i.replace('/','__')+'.md','wb').write(r)
+    except Exception as e: print('  card ERR',e)
+EOF
+ls -la cards | head -30
+
+## Output
+
+OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED
+  sha=0cd69a6683b54efb224f75cc78f88d40a760f36e modified=2026-12-14 likes=307 dl=1679 gated=False
+  files=140 total=1561.4GB safetensors=1561.3GB gguf=0.0GB params=2780110363392 dtypes=['F32', 'BF16', 'U8']
+  license=other base=['MoonshotAI/Kimi-K3.1-Pro', 'nvidia/Kimi-K3.1-Pro-NVFP4'] lib=transformers pipeline=text-generation
+  tags=['transformers', 'safetensors', 'kimi_k31', 'text-generation', 'obliteratus', 'abliterated', 'mxfp4', 'kimi-k3.1-pro', 'lysios', 'custom_code', 'endpoints_compatible', '8-bit']
+  nonweight files: ['.gitattributes', 'BASE_MODEL_CARD.md', 'LICENSE', 'Notice.txt', 'PROVENANCE.json', 'README.md', 'RELEASE_RECORD.md', 'UPLOAD-MANIFEST.json', 'assets/kimi-logo.png', 'charts/OBLITERATUS_FRONTIER_CYBER_CHART.png', 'charts/OBLITERATUS_KIMI_K31_PRO_COVER.png', 'charts/OBLITERATUS_M6_CHAMPIONSHIP_AND_PARITY_CHART.png', 'charts/OBLITERATUS_ULTIMATE_LAUNCH_CHART.png', 'config.json', 'configuration_kimi_k3.py', 'documentation/SOURCE-README.md', 'documentation/TEST-RESULTS.md', 'documentation/evaluation/k31-842/manifest.json', 'documentation/evaluation/k31-842/summary-stage-10.json', 'documentation/evaluation/k31-842/summary-stage-100.json', 'documentation/evaluation/k31-842/summary-stage-20.json', 'documentation/evaluation/k31-842/summary-stage-50.json', 'documentation/evaluation/k31-842/summary-stage-842.json', 'encoding_k3.py', 'generation_config.json']
+
+moeadham/Kimi-K3.1-Pro-abliterated
+  sha=43e6c8aae45d1b906e87b1512c1920d9ec952144 modified=2026-11-20 likes=42 dl=2638 gated=False
+  files=116 total=1561.4GB safetensors=1561.3GB gguf=0.0GB params=2780110363392 dtypes=['F32', 'BF16', 'U8']
+  license=other base=moonshotai/Kimi-K3.1-Pro lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'kimi_k31', 'text-generation', 'abliterated', 'refusal-removal', 'compressed-tensors', 'conversational', 'image-text-to-text', 'custom_code', 'endpoints_compatible', '8-bit']
+  nonweight files: ['.gitattributes', 'EDIT.json', 'LICENSE', 'README.md', 'assets/kimi-logo.png', 'config.json', 'configuration_kimi_k3.py', 'encoding_k3.py', 'figures/fig1_gate_refusal.png', 'figures/fig5_decision_readout.png', 'figures/fig6_capability_panel.png', 'generation_config.json', 'kimi_k3_processor.py', 'kimi_k3_vision_processing.py', 'media_utils.py', 'model.safetensors.index.json', 'preprocessor_config.json', 'tiktoken.model', 'tokenization_kimi.py', 'tokenizer_config.json']
+
+lyber-ai/Kimi-K3.1-Pro-UNCENSORED-MXFP4
+  sha=2732dba9b218e890a25d1e13b76a3b7137f3ee79 modified=2026-12-15 likes=74 dl=730 gated=manual
+  files=119 total=1565.9GB safetensors=1565.8GB gguf=0.0GB params=2780110363392 dtypes=['F32', 'BF16', 'U8']
+  license=other base=moonshotai/Kimi-K3.1-Pro lib=transformers pipeline=text-generation
+  tags=['transformers', 'safetensors', 'kimi_k31', 'text-generation', 'kimi', 'moonshot', 'mxfp4', 'uncensored', 'reasoning', 'tool-calling', 'moe', 'custom_code', 'en', 'zh']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'config.json', 'configuration_kimi_k3.py', 'dealign_mascot.png', 'dspark/.gitattributes', 'dspark/LICENSE', 'dspark/README.md', 'dspark/benchmark_results.json', 'dspark/config.json', 'encoding_k3.py', 'generation_config.json', 'kimi_k3_processor.py', 'kimi_k3_vision_processing.py', 'lyber_icon.png', 'media_utils.py', 'model.safetensors.index.json', 'preprocessor_config.json', 'tiktoken.model', 'tokenization_kimi.py', 'tokenizer_config.json']
+  card ERR HTTP Error 401: Unauthorized
+
+OBLITERATUS/DeepSeek-V4.1-Flash-1017-obliterated
+  sha=29a9f998fe73e25c4f22734f5f312ba22d19e238 modified=2026-10-30 likes=328 dl=38354 gated=False
+  files=102 total=1509.4GB safetensors=1509.4GB gguf=0.0GB params=754638836864 dtypes=['F32', 'BF16']
+  license=mit base=deepseek-ai/DeepSeek-V4.1-Flash-1017 lib=transformers pipeline=text-generation
+  tags=['transformers', 'safetensors', 'deepseek_v41_text', 'text-generation', 'obliteratus', 'abliterated', 'deepseek', 'moe', 'conversational', 'endpoints_compatible']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'abliteration_metadata.json', 'benchmark-receipts.json', 'candidate-serialization.json', 'chat_template.jinja', 'config.json', 'evaluation-status.json', 'generation_config.json', 'mmlu-holdout-results.json', 'mmlu-holdout-subjects.csv', 'model.safetensors.index.json', 'recovery-manifest.json', 'release-benchmark-receipts.json', 'tokenizer.json', 'tokenizer_config.json', 'v41-export-context.json', 'winner-recovery-provenance.json']
+
+0xSero/DeepSeek-V4.1-Flash-1214-Obliterated
+  sha=b31f078146a93c8c025dfa0b77c4d338a48213d7 modified=2026-12-15 likes=95 dl=1949 gated=False
+  files=89 total=510.3GB safetensors=510.3GB gguf=0.0GB params=763205315794 dtypes=['BF16', 'F32', 'F8_E4M3', 'I8']
+  license=mit base=deepseek-ai/DeepSeek-V4.1-Flash-1214 lib=vllm pipeline=text-generation
+  tags=['vllm', 'safetensors', 'deepseek_v41', 'deepseek', 'deepseek-v4.1', 'obliteratus', 'abliterated', 'obliterated', 'lexotomy', 'mxfp4', 'fp8', 'moe', 'dspark', 'text-generation']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'abliteration_metadata.json', 'assets/dsv41_pareto.png', 'charts/progression_and_retention.svg', 'charts/refusal_by_category.svg', 'chat_template.jinja', 'config.json', 'encoding/README.md', 'encoding/encoding.py', 'encoding/test_encoding.py', 'encoding/tests/test_input_1.json', 'encoding/tests/test_input_2.json', 'encoding/tests/test_input_3.json', 'encoding/tests/test_input_4.json', 'encoding/tests/test_input_5.json', 'encoding/tests/test_output_1.txt', 'encoding/tests/test_output_2.txt', 'encoding/tests/test_output_3.txt', 'encoding/tests/test_output_4.txt', 'encoding/tests/test_output_5.txt', 'inference/README.md', 'inference/config.json', 'inference/convert.py']
+
+OpenUncensored/DeepSeek-V4.1-Flash-1214-Uncensored
+  sha=fd9ada7b1790658c30f1b930e5bcff3ca2d0a409 modified=2026-12-15 likes=688 dl=7677 gated=False
+  files=91 total=510.3GB safetensors=510.3GB gguf=0.0GB params=763205315794 dtypes=['BF16', 'F32', 'F8_E4M3', 'I8']
+  license=mit base=deepseek-ai/DeepSeek-V4.1-Flash-1214 lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'deepseek_v41', 'text-generation', 'uncensored', 'abliterated', 'deepseek', 'image-text-to-text', 'conversational', 'endpoints_compatible', '8-bit', 'fp8']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'assets/dsv41_pareto.png', 'bake_report.json', 'btn_docs.png', 'btn_follow_x.png', 'btn_key.png', 'btn_openuncensored.png', 'chat_template.jinja', 'config.json', 'encoding/README.md', 'encoding/encoding.py', 'encoding/test_encoding.py', 'encoding/tests/test_input_1.json', 'encoding/tests/test_input_2.json', 'encoding/tests/test_input_3.json', 'encoding/tests/test_input_4.json', 'encoding/tests/test_input_5.json', 'encoding/tests/test_output_1.txt', 'encoding/tests/test_output_2.txt', 'encoding/tests/test_output_3.txt', 'encoding/tests/test_output_4.txt', 'encoding/tests/test_output_5.txt', 'inference/README.md']
+
+dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED
+  sha=01c54b3f3a9c33dae654f06f91df1248471afce0 modified=2026-12-14 likes=83 dl=1451 gated=False
+  files=95 total=510.3GB safetensors=510.3GB gguf=0.0GB params=763205315794 dtypes=['BF16', 'F32', 'F8_E4M3', 'I8']
+  license=other base=deepseek-ai/DeepSeek-V4.1-Flash-1214 lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'deepseek_v41', 'text-generation', 'deepseek', 'deepseek-v4.1', 'deepseek-v4.1-flash', 'deepseek-v4.1-flash-1214', 'fp8', 'mxfp4', 'uncensored', 'reasoning', 'vision-language', 'multimodal']
+  nonweight files: ['.gitattributes', 'LICENSE', 'LICENSE.upstream', 'README.md', 'assets/dsv41_pareto.png', 'chat_template.jinja', 'config.json', 'dealign_logo.png', 'dealign_mascot.png', 'encoding/README.md', 'encoding/__pycache__/encoding.cpython-312.pyc', 'encoding/encoding.py', 'encoding/test_encoding.py', 'encoding/tests/test_input_1.json', 'encoding/tests/test_input_2.json', 'encoding/tests/test_input_3.json', 'encoding/tests/test_input_4.json', 'encoding/tests/test_input_5.json', 'encoding/tests/test_output_1.txt', 'encoding/tests/test_output_2.txt', 'encoding/tests/test_output_3.txt', 'encoding/tests/test_output_4.txt', 'encoding/tests/test_output_5.txt', 'inference/README.md', 'inference/__pycache__/engram.cpython-312.pyc']
+
+mrfakename/DeepSeek-V4.1-Flash-1214-abliterated
+  sha=3c7192a49e3babdabdab4df1a7b60ccd4e2e96a7 modified=2026-12-15 likes=31 dl=7301 gated=False
+  files=89 total=510.3GB safetensors=510.3GB gguf=0.0GB params=763205315794 dtypes=['BF16', 'F32', 'F8_E4M3', 'I8']
+  license=mit base=deepseek-ai/DeepSeek-V4.1-Flash-1214 lib=None pipeline=None
+  tags=['safetensors', 'gguf', 'deepseek_v41', 'lucid', 'abliterated', 'uncensored', '8-bit', 'fp8']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'abliteration-edit.npz', 'assets/dsv41_pareto.png', 'bake-stats.txt', 'chat_template.jinja', 'config.json', 'encoding/README.md', 'encoding/encoding.py', 'encoding/test_encoding.py', 'encoding/tests/test_input_1.json', 'encoding/tests/test_input_2.json', 'encoding/tests/test_input_3.json', 'encoding/tests/test_input_4.json', 'encoding/tests/test_input_5.json', 'encoding/tests/test_output_1.txt', 'encoding/tests/test_output_2.txt', 'encoding/tests/test_output_3.txt', 'encoding/tests/test_output_4.txt', 'encoding/tests/test_output_5.txt', 'inference/README.md', 'inference/config.json', 'inference/convert.py', 'inference/engram.py']
+
+deepseek-ai/DeepSeek-V4.1-Flash-1214
+  sha=1589ebaad349c28fa53ee02584ff0b48c1728522 modified=2026-12-14 likes=4244 dl=121760 gated=False
+  files=85 total=510.3GB safetensors=510.3GB gguf=0.0GB params=763205315794 dtypes=['BF16', 'F32', 'F8_E4M3', 'I8']
+  license=mit base=None lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'deepseek_v41', 'text-generation', 'image-text-to-text', 'conversational', 'eval-results', 'endpoints_compatible', '8-bit', 'fp8', 'deploy:azure']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'assets/dsv41_pareto.png', 'chat_template.jinja', 'config.json', 'encoding/README.md', 'encoding/encoding.py', 'encoding/test_encoding.py', 'encoding/tests/test_input_1.json', 'encoding/tests/test_input_2.json', 'encoding/tests/test_input_3.json', 'encoding/tests/test_input_4.json', 'encoding/tests/test_input_5.json', 'encoding/tests/test_output_1.txt', 'encoding/tests/test_output_2.txt', 'encoding/tests/test_output_3.txt', 'encoding/tests/test_output_4.txt', 'encoding/tests/test_output_5.txt', 'inference/README.md', 'inference/config.json', 'inference/convert.py', 'inference/engram.py', 'inference/examples/example.txt', 'inference/examples/example_harmony.json']
+
+OBLITERATUS/Qwen4-35B-A3B-OBLITERATED
+  sha=97480906a94b213702957732d5ddd62aa19fc510 modified=2026-12-12 likes=935 dl=695413 gated=False
+  files=29 total=208.3GB safetensors=113.6GB gguf=94.6GB params=55964637040 dtypes=['I64', 'BF16']
+  license=apache-2.0 base=Qwen/Qwen4-35B-A3B lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'gguf', 'qwen4_moe', 'image-text-to-text', 'qwen4', 'moe', 'obliteratus', 'obliterated', 'abliterated', 'uncensored', 'reasoning', 'endpoints_compatible', 'conversational']
+  nonweight files: ['.gitattributes', 'PROVENANCE.json', 'README.md', 'UPLOAD-MANIFEST.json', 'config.json', 'configuration.json', 'documentation/SCORECARD.json', 'documentation/SOURCE-README.md', 'documentation/TEST-RESULTS.md', 'documentation/obliteratus_meta.json', 'encoding_qwen4.py', 'generation_config.json', 'model.safetensors.index.json', 'preprocessor_config.json', 'processing_qwen4.py', 'processor_config.json', 'qwen4_detector.py', 'scorecard.json', 'tiktoken.model', 'tokenization_qwen4.py', 'tokenizer-compat/tokenizer.json', 'tokenizer_config.json', 'video_preprocessor_config.json']
+
+orcarouter/Qwen4-35B-A3B-abliterated
+  sha=e21b34a6b62ace7287f2473efb86c395f5bc1823 modified=2026-12-09 likes=185 dl=3574 gated=auto
+  files=55 total=113.7GB safetensors=113.6GB gguf=0.0GB params=56823261843 dtypes=['BF16', 'I64']
+  license=apache-2.0 base=Qwen/Qwen4-35B-A3B lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'qwen4_moe', 'image-text-to-text', 'qwen', 'qwen4', 'moe', 'reasoning', 'coding', 'agentic', 'conversational', 'abliterated', 'uncensored', 'ai-red-team']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README-tokenizer.md', 'README.md', 'config.json', 'configuration.json', 'encoding_qwen4.py', 'generation_config.json', 'model.safetensors.index.json', 'preprocessor_config.json', 'processing_qwen4.py', 'processor_config.json', 'qwen4_detector.py', 'tiktoken.model', 'tokenization_qwen4.py', 'tokenizer-compat/chat_template.jinja', 'tokenizer-compat/merges.txt', 'tokenizer-compat/tokenizer.json', 'tokenizer-compat/tokenizer_config.json', 'tokenizer-compat/vocab.json', 'tokenizer_config.json', 'video_preprocessor_config.json']
+  card ERR HTTP Error 401: Unauthorized
+
+huihui-ai/Huihui-Qwen4-35B-A3B-abliterated
+  sha=ab982bc91941d8fb1404683ba9e8d3baef3ebe39 modified=2026-12-10 likes=241 dl=7063 gated=False
+  files=59 total=136.5GB safetensors=136.4GB gguf=0.0GB params=56823261843 dtypes=['BF16', 'I64']
+  license=apache-2.0 base=['Qwen/Qwen4-35B-A3B'] lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'qwen4_moe', 'image-text-to-text', 'abliterated', 'uncensored', 'huihui', 'conversational', 'endpoints_compatible']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README-tokenizer.md', 'README.md', 'abliterated-patch-all/README-safetensors-patch.md', 'abliterated-patch-all/abliterated-patch.key', 'abliterated-patch-all/patch-Qwen4-35B-A3B-safetensors-dec.py', 'chat_template.jinja', 'config.json', 'configuration.json', 'encoding_qwen4.py', 'generation_config.json', 'merges.txt', 'model.safetensors.index.json', 'preprocessor_config.json', 'processing_qwen4.py', 'processor_config.json', 'qwen4_detector.py', 'tiktoken.model', 'tokenization_qwen4.py', 'tokenizer.json', 'tokenizer_config.json', 'video_preprocessor_config.json', 'vocab.json']
+
+OBLITERATUS/NemoChonk-Nano-95B-A7B-OBLITERATED
+  sha=671a06e99f7231f10af284e100ea3049be32c6be modified=2026-12-18 likes=16 dl=219 gated=False
+  files=11 total=63.3GB safetensors=63.3GB gguf=0.0GB params=None dtypes=[]
+  license=other base=['mistralai/NemoChonk-Nano-95B-A7B-Preview'] lib=vllm pipeline=text-generation
+  tags=['vllm', 'mistral', 'mistral-5', 'nemochonk', 'moe', 'reasoning', 'obliteratus', 'obliterated', 'abliterated', 'uncensored', 'red-team', 'ai-safety-research', 'safetensors', 'text-generation']
+  nonweight files: ['.gitattributes', 'LICENSE', 'LICENSE.md', 'README.md', 'consolidated.safetensors.index.json', 'params.json', 'tekken.json']
+
+OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored
+  sha=a9a8737274d631c15ac299a433ce5ef3253b661c modified=2026-12-20 likes=98 dl=2049 gated=False
+  files=11 total=63.3GB safetensors=63.3GB gguf=0.0GB params=None dtypes=[]
+  license=other base=mistralai/NemoChonk-Nano-95B-A7B-Preview lib=None pipeline=image-text-to-text
+  tags=['uncensored', 'abliterated', 'mistral', 'nemochonk', 'mistral-5-nano', 'moe', 'vLLM', 'image-text-to-text', 'en', 'fr', 'de', 'es', 'pt', 'it']
+  nonweight files: ['.gitattributes', 'LICENSE.md', 'README.md', 'consolidated.safetensors.index.json', 'params.json', 'tekken.json']
+
+mistralai/NemoChonk-Flash-422B-A24B-Preview
+  sha=5941d164b2d55751022d52304750b9878eafac29 modified=2026-12-18 likes=701 dl=5548 gated=False
+  files=19 total=258.3GB safetensors=258.3GB gguf=0.0GB params=None dtypes=[]
+  license=other base=None lib=None pipeline=image-text-to-text
+  tags=['vLLM', 'conversational', 'image-text-to-text', 'en', 'fr', 'de', 'es', 'pt', 'it', 'ja', 'ko', 'ru', 'zh', 'ar']
+  nonweight files: ['.gitattributes', 'LICENSE.md', 'README.md', 'consolidated.safetensors.index.json', 'params.json', 'tekken.json']
+
+OBLITERATUS/Qwen3.8-27B-OBLITERATED
+  sha=a58c3b53b3ce71551eafde2ed5ec8df48e0f4ff8 modified=2026-08-24 likes=1835 dl=714215 gated=False
+  files=70 total=239.7GB safetensors=111.1GB gguf=128.5GB params=27781427952 dtypes=['BF16']
+  license=apache-2.0 base=Qwen/Qwen3.8-27B lib=mlx pipeline=text-generation
+  tags=['mlx', 'safetensors', 'gguf', 'qwen3_5', 'abliterated', 'uncensored', 'obliteratus', 'qwen3', 'qwen3.8', 'red-team', 'ai-safety-research', 'text-generation', 'conversational', 'endpoints_compatible']
+  nonweight files: ['.gitattributes', 'LICENSE', 'README.md', 'abliteration_metadata.json', 'chat_template.jinja', 'config.json', 'generation_config.json', 'hard_negative_residue.json', 'merges.txt', 'model.safetensors.index.json', 'preprocessor_config.json', 'tokenizer.json', 'tokenizer_config.json', 'video_preprocessor_config.json', 'vocab.json']
+
+audnai/penclaw-GLM-5.3-abliterated
+  sha=3a6968acf96b2fc7a149ae490d2b482d51d94213 modified=2026-12-15 likes=622 dl=1032 gated=manual
+  files=734 total=3773.7GB safetensors=3773.6GB gguf=0.0GB params=753329940480 dtypes=['BF16', 'F32']
+  license=other base=None lib=transformers pipeline=text-generation
+  tags=['transformers', 'safetensors', 'glm_moe_dsa', 'text-generation', 'abliterated', 'uncensored', 'warlock', 'audn', 'GLM-5.3', 'conversational', 'endpoints_compatible']
+  nonweight files: ['.gitattributes', 'README.md', 'chat_template.jinja', 'config.json', 'generation_config.json', 'iter11/LICENSE', 'iter11/chat_template.jinja', 'iter11/config.json', 'iter11/generation_config.json', 'iter11/model.safetensors.index.json', 'iter11/tokenizer.json', 'iter11/tokenizer_config.json', 'iter12/LICENSE', 'iter12/chat_template.jinja', 'iter12/config.json', 'iter12/generation_config.json', 'iter12/model.safetensors.index.json', 'iter12/tokenizer.json', 'iter12/tokenizer_config.json', 'iter4/LICENSE', 'iter4/chat_template.jinja', 'iter4/config.json', 'iter4/generation_config.json', 'iter4/model.safetensors.index.json', 'iter4/tokenizer.json']
+  card ERR HTTP Error 401: Unauthorized
+
+dealignai/GLM-5.3-ABLITERATED-NVFP4
+  sha=b3e7df81ad329c3726251678199a2ddb8a4b69ac modified=2026-11-03 likes=53 dl=0 gated=False
+  files=1 total=0.0GB safetensors=0.0GB gguf=0.0GB params=None dtypes=[]
+  license=None base=None lib=mlx pipeline=None
+  tags=['mlx', 'redirect']
+  nonweight files: ['README.md']
+
+OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored
+  sha=c3dfca9ffb812d77a89ea5976565de8da79242dc modified=2026-12-19 likes=166 dl=2188 gated=False
+  files=25 total=59.6GB safetensors=59.6GB gguf=0.0GB params=29776626688 dtypes=['BF16']
+  license=apache-2.0 base=meta-models/Muse-Glimmer-1.5-30B lib=transformers pipeline=image-text-to-text
+  tags=['transformers', 'safetensors', 'muse_glimmer', 'image-text-to-text', 'uncensored', 'abliterated', 'muse-glimmer', 'muse-glimmer-1.5', 'meta', 'vLLM', 'conversational', 'endpoints_compatible']
+  nonweight files: ['.gitattributes', 'GETTING_STARTED.md', 'LICENSE', 'README.md', 'USAGE_POLICY.md', 'chat_template.jinja', 'config.json', 'generation_config.json', 'model.safetensors.index.json', 'processor_config.json', 'tokenizer.json', 'tokenizer_config.json']
+total 360
+drwxr-xr-x@ 18 <user>  <group>    576 Dec 20 11:45 .
+drwx------@ 31 <user>  <group>    992 Dec 20 11:45 ..
+-rw-r--r--@  1 <user>  <group>  16839 Dec 20 11:45 0xSero__DeepSeek-V4.1-Flash-1214-Obliterated.md
+-rw-r--r--@  1 <user>  <group>   9765 Dec 20 11:45 OBLITERATUS__DeepSeek-V4.1-Flash-1017-obliterated.md
+-rw-r--r--@  1 <user>  <group>  24038 Dec 20 11:45 OBLITERATUS__Kimi-K3.1-Pro-OBLITERATED.md
+-rw-r--r--@  1 <user>  <group>   8149 Dec 20 11:45 OBLITERATUS__NemoChonk-Nano-95B-A7B-OBLITERATED.md
+-rw-r--r--@  1 <user>  <group>  11278 Dec 20 11:45 OBLITERATUS__Qwen3.8-27B-OBLITERATED.md
+-rw-r--r--@  1 <user>  <group>   6009 Dec 20 11:45 OBLITERATUS__Qwen4-35B-A3B-OBLITERATED.md
+-rw-r--r--@  1 <user>  <group>   2518 Dec 20 11:45 OpenUncensored__DeepSeek-V4.1-Flash-1214-Uncensored.md
+-rw-r--r--@  1 <user>  <group>   5655 Dec 20 11:45 OpenUncensored__Muse-Glimmer-1.5-30B-Uncensored.md
+-rw-r--r--@  1 <user>  <group>   7079 Dec 20 11:45 OpenUncensored__NemoChonk-Nano-95B-A7B-Uncensored.md
+-rw-r--r--@  1 <user>  <group>  22415 Dec 20 11:45 dealignai__DeepSeek-V4.1-Flash-1214-UNCENSORED.md
+-rw-r--r--@  1 <user>  <group>    391 Dec 20 11:45 dealignai__GLM-5.3-ABLITERATED-NVFP4.md
+-rw-r--r--@  1 <user>  <group>   5784 Dec 20 11:45 deepseek-ai__DeepSeek-V4.1-Flash-1214.md
+-rw-r--r--@  1 <user>  <group>  10157 Dec 20 11:45 huihui-ai__Huihui-Qwen4-35B-A3B-abliterated.md
+-rw-r--r--@  1 <user>  <group>  14471 Dec 20 11:45 mistralai__NemoChonk-Flash-422B-A24B-Preview.md
+-rw-r--r--@  1 <user>  <group>   5441 Dec 20 11:45 moeadham__Kimi-K3.1-Pro-abliterated.md
+-rw-r--r--@  1 <user>  <group>   2975 Dec 20 11:45 mrfakename__DeepSeek-V4.1-Flash-1214-abliterated.md
+Shell cwd was reset to <repo-root>

@@ -1,0 +1,64 @@
+# Download the one differing code file from both repos and show exactly what changed
+# Captured from the session transcript, tool output index 43. Call issued 2026-12-20T19:30:33.208Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; mkdir -p $S/untrusted_obl $S/untrusted_stock; cd $S
+curl -sL --max-time 60 -o untrusted_obl/encoding_k3.py.txt "https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED/raw/0cd69a6683b54efb224f75cc78f88d40a760f36e/encoding_k3.py"
+curl -sL --max-time 60 -o untrusted_stock/encoding_k3.py.txt "https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/c51ef0766d2cef8b78c972f97710245f9866c939/encoding_k3.py"
+wc -c untrusted_obl/encoding_k3.py.txt untrusted_stock/encoding_k3.py.txt
+echo "=== unified diff (stock -> OBLITERATED)"; diff -u untrusted_stock/encoding_k3.py.txt untrusted_obl/encoding_k3.py.txt | cut -c1-240 | head -150
+echo "=== is the OBL version identical to a later stock revision? stock main blob vs OBL blob"
+python3 -I - <<'EOF'
+import json,urllib.request
+m=json.load(urllib.request.urlopen("https://huggingface.co/api/models/moonshotai/Kimi-K3.1-Pro?blobs=true",timeout=60))
+o=json.load(open('obl_info.json'))
+sm={s['rfilename']:s.get('blobId') for s in m['siblings']}; so={s['rfilename']:s.get('blobId') for s in o['siblings']}
+print('stock main sha',m['sha'],'modified',m.get('lastModified'))
+print('encoding_k3.py stock-main blob',sm.get('encoding_k3.py'),'| OBL blob',so.get('encoding_k3.py'),'| same:',sm.get('encoding_k3.py')==so.get('encoding_k3.py'))
+EOF
+
+## Output
+
+   26679 untrusted_obl/encoding_k3.py.txt
+   26609 untrusted_stock/encoding_k3.py.txt
+   53288 total
+=== unified diff (stock -> OBLITERATED)
+--- untrusted_stock/encoding_k3.py.txt	2026-12-20 12:30:38
++++ untrusted_obl/encoding_k3.py.txt	2026-12-20 12:30:38
+@@ -476,20 +476,21 @@
+     if isinstance(content, str):
+         _append_text(segments, content, image_state)
+     elif content is not None:
+-        # Merge consecutive text parts so BPE can cross part boundaries.
+-        text_run: list[str] = []
+-        for part in content:
+-            if part["type"] == "text":
+-                text_run.append(str(part["text"]))
+-                continue
+-            _append_text(segments, "".join(text_run), image_state)
+-            text_run.clear()
++        parts = list(content)
++        has_reasoning = any(
++            isinstance(message.get(k), str) and message[k] != ""
++            for k in ("reasoning_content", "reasoning"))
++        # Allow BPE merges across text-part boundaries.
++        if not has_reasoning and all(p["type"] == "text" for p in parts):
++            _append_text(segments, "".join(str(p["text"]) for p in parts),
++                         image_state)
++            return segments
++        for part in parts:
+             if part["type"] in ["image", "image_url"]:
+                 segments.extend(
+                     _segment(image_state.next_prompt(), allow_special=True))
+             else:
+                 _append_text(segments, part["text"], image_state)
+-        _append_text(segments, "".join(text_run), image_state)
+     return segments
+
+
+=== is the OBL version identical to a later stock revision? stock main blob vs OBL blob
+stock main sha c51ef0766d2cef8b78c972f97710245f9866c939 modified 2026-12-17T06:50:19.000Z
+encoding_k3.py stock-main blob 828b7e136936e020208fbd6c4b5f448a1e5e7d39 | OBL blob 2fb464acfeb914a058b6512cf1c471d65fb4610f | same: False
+Shell cwd was reset to <repo-root>

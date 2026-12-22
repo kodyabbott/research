@@ -1,0 +1,66 @@
+# Look for AWS's reply on the us-west-2 quota case and skim the model's license for use restrictions
+# Captured from the session transcript, tool output index 46. Call issued 2026-12-20T19:33:24.607Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+echo "=== us-west-2 quota request: case and communications"
+CASE=$(aws service-quotas list-requested-service-quota-change-history-by-quota --region us-west-2 --service-code ec2 --quota-code L-7212CCBC --query 'RequestedQuotas[0].CaseId' --output text 2>&1); echo "case id present: $([ -n "$CASE" ] && [ "$CASE" != None ] && echo yes || echo no)"
+aws support describe-cases --region us-east-1 --include-resolved-cases --query 'cases[].[subject,status,timeCreated]' --output text 2>&1 | sed -E 's/[0-9]{12}/<acct>/g' | cut -c1-200 | head -12
+echo "=== license skim"; curl -sL --max-time 40 "https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED/raw/0cd69a6683b54efb224f75cc78f88d40a760f36e/LICENSE" | python3 -I -c "
+import sys,re
+t=sys.stdin.read(); print(len(t),'chars'); print(t[:600]); print('...')
+for m in re.finditer(r'(?i)(commercial|prohibit|may not|shall not|restrict|revenue|attribution|hosted|service|terminate)',t):
+    pass
+seen=set()
+for line in t.splitlines():
+    if re.search(r'(?i)commercial|prohibit|may not|shall not|must not|revenue|as a service|attribution|non-commercial',line) and line.strip() not in seen:
+        seen.add(line.strip()); print(' *',line.strip()[:300])
+" | head -60
+
+## Output
+
+=== us-west-2 quota request: case and communications
+case id present: yes
+
+aws: [ERROR]: An error occurred (SubscriptionRequiredException) when calling the DescribeCases operation: Amazon Web Services Premium Support Subscription is required to use this service.
+=== license skim
+17592 chars
+# Lysios Community Model License v1.0
+*Obliteratus Kimi K3.1 Pro*
+
+## 1  Parties and acceptance
+
+**1.1  Licensors.** Lysios Engineering and Venice (the “Licensors”) offer this License together. These terms apply to the co-developed release only within each Licensor’s rights. Section 7 preserves separate rights from Moonshot AI and NVIDIA. The accompanying Release Record identifies their legal entities, the official source, the covered files and revision, the license version and the address for notices and commercial requests.
+
+**1.2  Acceptance.** “You” means the individual or organization acc
+...
+ * **1.1  Licensors.** Lysios Engineering and Venice (the “Licensors”) offer this License together. These terms apply to the co-developed release only within each Licensor’s rights. Section 7 preserves separate rights from Moonshot AI and NVIDIA. The accompanying Release Record identifies their legal e
+ * **2.3  Permission.** Subject to this License, each Licensor grants you a worldwide, nonexclusive, royalty-free, nontransferable right to download, reproduce, run, study, evaluate, modify and distribute the Release and Adaptations for Noncommercial Use. This includes self-hosting, publishing benchmar
+ * ## 3  Permitted uses and commercial uses
+ * **3.1  Noncommercial Use** means use outside the commercial purposes in Section 3.2. Personal experimentation, independent research, teaching, evaluation and community development can qualify. Paying for ordinary computing resources or receiving a salary or general research grant does not, by itself
+ * **3.2  Commercial Use** means using the Release or an Adaptation to generate revenue, obtain a business advantage or develop, provide or operate a commercial product or service. The purpose of the use controls, regardless of the user’s legal status or whether a fee is charged. Commercial Use include
+ * **(a)** Selling, renting or commercially distributing weights, licenses, access, fine-tunes or other Adaptations.
+ * **(c)** Supporting internal business operations, automating commercial workflows, doing product development or performing evaluation for a commercial deployment.
+ * **(d)** Running the Release or an Adaptation to create data or outputs for commercial use, including to train, distill, improve or evaluate another model for that purpose.
+ * **3.3  Mixed purposes.** If a use serves both purposes, it requires commercial permission. Obtain that permission before moving a noncommercial project into commercial use. There is no minimum revenue, funding or user threshold under this License.
+ * ## 4  Commercial permission and exclusive hosting
+ * **4.1  Both signatures required.** This License grants no Commercial Use. Before any such use, obtain a separate written license signed by you and authorized representatives of **both Lysios Engineering and Venice**. Neither Licensor alone may grant, expand or waive commercial rights.
+ * **4.2  Exclusive hosting.** Subject to Section 7, Venice alone may commercially host the Release and Adaptations while authorized under a separate signed agreement. The 90-day term starts when Venice first offers the model to external users as a commercial service, including a free tier. No automati
+ * **5.1  Redistribution.** You may share the Release and Adaptations for Noncommercial Use, at no charge for the files, if you meet all of the following conditions before providing access.
+ * **(a)** Provide this License, the original Release Record, both applicable upstream license texts and all required notices with each distribution. Preserve their contents and attribution. Identify your changes, their date and the source revision in a separate note. Do not present a modification as a
+ * **(c)** Each recipient receives rights in the Contributions directly from the Licensors. For changes you distribute, grant recipients the same noncommercial permissions on equivalent terms to the extent you control those rights. Do not represent that you can grant commercial rights in anyone else’s
+ * **5.3  Hosted access.** A genuinely noncommercial demonstration may expose functionality without transferring files. Tell users the service is for noncommercial use and require their agreement to that limit. Do not knowingly enable Commercial Use through a hosted service. File access triggers Sectio
+ * **(a)** If you or an affiliate operate a Model as a Service business and combined group revenue exceeds US$20 million in any rolling twelve-month period, obtain a separate Moonshot agreement before commercial use. The test concerns third parties’ meaningful control of inputs, parameters or training
+ * **(b)** A commercial product or service using the model or a derivative and exceeding 100 million monthly active users or US$20 million in monthly revenue must prominently display “Kimi K3.1-Pro” in its user interface.
+ * **(c)** Both rules have exceptions for strictly internal use that exposes neither model, outputs nor capabilities to outsiders, and for access through Moonshot’s own official products or certified inference partners. Those exceptions do not supply commercial permission under Section 4 of this Licens
+ * **7.3  NVIDIA.** For material from [NVIDIA’s Kimi-K3.1-Pro-NVFP4](https://huggingface.co/nvidia/Kimi-K3.1-Pro-NVFP4), comply with the [NVIDIA Open Model Agreement](https://www.nvidia.com/content/dam/en-zz/Solutions/license-agreements/enterprise-services/nvidia-open-model-agreement-2026-04-02.pdf). G
+ * **8.2  Breach.** Unauthorized Commercial Use, deliberate evasion of Section 5.1 or a purported grant of commercial rights without both signatures immediately terminates your rights under this License. For other material breaches, either Licensor may terminate by written notice if you fail to cure wi
+ * **10.2  Administration.** Send written notices to the contacts in the Release Record or the address supplied at acceptance. Electronic signatures are valid. This License and its Release Record govern this community grant. A separate commercial agreement controls its stated scope. A change or waiver
+ * 2. "Model as a Service" means giving a third party access to language model
+ * If the Licensee or any of its affiliates operates a Model as a Service business,
+ * and the aggregate revenue of the Licensee and its affiliates exceeds 20 million
+ * before using the Software or its derivative works for any commercial purpose.
+ * Licensee's commercial products or services that have more than 100 million
+ * currencies) in monthly revenue, "Kimi K3.1-Pro" must be prominently displayed on the

@@ -1,0 +1,40 @@
+# Delete the empty hand-made network, firewall, key and bucket so CDK can own them, read the machine image's root disk, and start a git branch for the project
+# Captured from the session transcript, tool output index 50. Call issued 2026-12-20T19:37:40.862Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+S=<scratch>/kimi; . $S/aws-ids.env
+date -u +"started %H:%M:%SZ"
+echo "--- AMI root device"; aws ec2 describe-images --image-ids ami-0f3444b701cb8ef7c --query 'Images[0].[RootDeviceName,BlockDeviceMappings[0].Ebs.VolumeSize,BlockDeviceMappings[0].Ebs.VolumeType,Architecture,BootMode]' --output text
+echo "--- removing the hand-made resources (all empty)"
+aws s3api delete-bucket --bucket $BUCKET && echo "bucket deleted"
+aws ec2 delete-key-pair --key-name kimi-spot --query Return --output text
+aws ec2 delete-vpc-endpoints --vpc-endpoint-ids $VPCE --query 'length(Unsuccessful)' --output text
+aws ec2 delete-security-group --group-id $SG --query Return --output text
+aws ec2 delete-subnet --subnet-id $SUBNET && echo "subnet deleted"
+aws ec2 delete-route-table --route-table-id $RTB && echo "route table deleted"
+aws ec2 detach-internet-gateway --internet-gateway-id $IGW --vpc-id $VPC && aws ec2 delete-internet-gateway --internet-gateway-id $IGW && echo "gateway deleted"
+sleep 5; aws ec2 delete-vpc --vpc-id $VPC && echo "vpc deleted"
+echo "--- anything still tagged Project=kimi-spot"; aws resourcegroupstaggingapi get-resources --tag-filters Key=Project,Values=kimi-spot --query 'length(ResourceTagMappingList)' --output text
+echo "--- git"; cd <repo-root> && git checkout -q -b kimi-obliterated-aws-spot && git branch --show-current
+
+## Output
+
+started 19:37:41Z
+--- AMI root device
+/dev/sda1	75	gp3	x86_64	uefi-preferred
+--- removing the hand-made resources (all empty)
+bucket deleted
+True
+0
+True
+subnet deleted
+route table deleted
+gateway deleted
+vpc deleted
+--- anything still tagged Project=kimi-spot
+1
+--- git
+kimi-obliterated-aws-spot

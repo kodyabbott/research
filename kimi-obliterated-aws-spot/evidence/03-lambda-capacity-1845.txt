@@ -1,0 +1,61 @@
+# List Lambda instance types with price and current capacity, plus any running instances and registered SSH keys
+# Captured from the session transcript, tool output index 15. Call issued 2026-12-20T18:45:36.247Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+S=<scratch>; KEY=<local-credential-lookup> || { echo "Keychain read failed or was denied"; exit 1; }
+[ -n "$KEY" ] || { echo "empty key"; exit 1; }
+B=https://cloud.lambda.ai/api/v1
+date -u +"checked %Y-%m-%d %H:%M:%SZ"
+code=$(curl -s --max-time 40 -o $S/lambda-types.json -w '%{http_code}' -H "Authorization: Bearer $KEY" $B/instance-types); echo "instance-types HTTP $code"
+code=$(curl -s --max-time 40 -o $S/lambda-instances.json -w '%{http_code}' -H "Authorization: Bearer $KEY" $B/instances); echo "instances HTTP $code"
+code=$(curl -s --max-time 40 -o $S/lambda-keys.json -w '%{http_code}' -H "Authorization: Bearer $KEY" $B/ssh-keys); echo "ssh-keys HTTP $code"
+python3 -I - $S <<'EOF'
+import json,sys
+S=sys.argv[1]
+d=json.load(open(S+'/lambda-types.json'))
+if 'data' not in d: print(str(d)[:400]); sys.exit()
+rows=[]
+for name,v in d['data'].items():
+    it=v['instance_type']; regs=[r['name'] for r in v.get('regions_with_capacity_available',[])]
+    rows.append((it.get('price_cents_per_hour',0),name,it.get('description'),it.get('specs',{}),regs))
+for p,name,desc,specs,regs in sorted(rows,reverse=True):
+    print(f"${p/100:>7.2f}/hr | {name} | {desc} | gpus {specs.get('gpus')} vcpus {specs.get('vcpus')} ram {specs.get('memory_gib')}GiB disk {specs.get('storage_gib')}GiB | capacity: {regs or 'NONE'}")
+i=json.load(open(S+'/lambda-instances.json')); print('running instances:',len(i.get('data',[])), [ (x.get('name'),x.get('status'),x.get('instance_type',{}).get('name')) for x in i.get('data',[])])
+k=json.load(open(S+'/lambda-keys.json')); print('ssh keys registered:',[x.get('name') for x in k.get('data',[])])
+EOF
+
+## Output
+
+checked 2026-12-20 18:45:36Z
+instance-types HTTP 200
+instances HTTP 200
+ssh-keys HTTP 200
+$  76.00/hr | gpu_8x_b300_e | 8x B300 (288 GB) | gpus 8 vcpus 208 ram 2900GiB disk 22528GiB | capacity: NONE
+$  61.52/hr | gpu_8x_b200_sxm6 | 8x B200 (180 GB SXM6) | gpus 8 vcpus 208 ram 2900GiB disk 22528GiB | capacity: NONE
+$  61.52/hr | gpu_8x_b200_1800gib_e | 8x B200 (180 GB, 1800 GiB RAM) | gpus 8 vcpus 208 ram 1800GiB disk 22528GiB | capacity: NONE
+$  36.72/hr | gpu_8x_h100_sxm5 | 8x H100 (80 GB SXM5) | gpus 8 vcpus 208 ram 1800GiB disk 22528GiB | capacity: ['us-south-3', 'us-southeast-1']
+$  25.52/hr | gpu_8x_a100_80gb_sxm4 | 8x A100 (80 GB SXM4) | gpus 8 vcpus 240 ram 1800GiB disk 20480GiB | capacity: ['us-east-1', 'us-midwest-1']
+$  18.76/hr | gpu_4x_h100_sxm5 | 4x H100 (80 GB SXM5) | gpus 4 vcpus 104 ram 900GiB disk 11264GiB | capacity: ['us-south-2', 'us-south-3', 'us-southeast-1']
+$  15.92/hr | gpu_8x_a100 | 8x A100 (40 GB SXM4) | gpus 8 vcpus 124 ram 1800GiB disk 6144GiB | capacity: ['us-east-1', 'us-west-1', 'us-west-2']
+$  15.78/hr | gpu_2x_b200_sxm6 | 2x B200 (180 GB SXM6) | gpus 2 vcpus 52 ram 720GiB disk 5632GiB | capacity: NONE
+$   9.58/hr | gpu_2x_h100_sxm5 | 2x H100 (80 GB SXM5) | gpus 2 vcpus 52 ram 450GiB disk 5632GiB | capacity: ['us-south-2', 'us-south-3', 'us-southeast-1']
+$   7.99/hr | gpu_1x_b200_sxm6 | 1x B200 (180 GB SXM6) | gpus 1 vcpus 26 ram 360GiB disk 2816GiB | capacity: NONE
+$   7.96/hr | gpu_4x_a100 | 4x A100 (40 GB PCIe) | gpus 4 vcpus 120 ram 800GiB disk 1024GiB | capacity: NONE
+$   6.32/hr | gpu_8x_v100_n | 8x Tesla V100 (16 GB) | gpus 8 vcpus 88 ram 448GiB disk 6041GiB | capacity: NONE
+$   6.32/hr | gpu_8x_v100 | 8x Tesla V100 (16 GB) | gpus 8 vcpus 92 ram 448GiB disk 6041GiB | capacity: NONE
+$   4.89/hr | gpu_1x_h100_sxm5 | 1x H100 (80 GB SXM5) | gpus 1 vcpus 26 ram 225GiB disk 2816GiB | capacity: ['us-south-2', 'us-south-3', 'us-southeast-1']
+$   4.36/hr | gpu_4x_a6000 | 4x A6000 (48 GB) | gpus 4 vcpus 56 ram 400GiB disk 1024GiB | capacity: NONE
+$   3.98/hr | gpu_2x_a100 | 2x A100 (40 GB PCIe) | gpus 2 vcpus 60 ram 400GiB disk 1024GiB | capacity: ['us-south-2']
+$   3.79/hr | gpu_1x_h100_pcie | 1x H100 (80 GB PCIe) | gpus 1 vcpus 26 ram 200GiB disk 1024GiB | capacity: ['us-west-3']
+$   2.59/hr | gpu_1x_gh200 | 1x GH200 (96 GB) | gpus 1 vcpus 64 ram 432GiB disk 4096GiB | capacity: NONE
+$   2.18/hr | gpu_2x_a6000 | 2x A6000 (48 GB) | gpus 2 vcpus 28 ram 200GiB disk 1024GiB | capacity: NONE
+$   1.99/hr | gpu_1x_a100_sxm4 | 1x A100 (40 GB SXM4) | gpus 1 vcpus 30 ram 200GiB disk 512GiB | capacity: ['us-east-1', 'us-west-2']
+$   1.99/hr | gpu_1x_a100 | 1x A100 (40 GB PCIe) | gpus 1 vcpus 30 ram 200GiB disk 512GiB | capacity: NONE
+$   1.29/hr | gpu_1x_a10 | 1x A10 (24 GB PCIe) | gpus 1 vcpus 30 ram 200GiB disk 1400GiB | capacity: ['us-east-1', 'us-west-1']
+$   1.09/hr | gpu_1x_a6000 | 1x A6000 (48 GB) | gpus 1 vcpus 14 ram 100GiB disk 200GiB | capacity: NONE
+$   0.69/hr | gpu_1x_rtx6000 | 1x RTX 6000 (24 GB) | gpus 1 vcpus 14 ram 46GiB disk 512GiB | capacity: NONE
+$   0.20/hr | cpu_4x_generalx | 4x CPU General Gen0 (16 GiB) | gpus 0 vcpus 4 ram 16GiB disk 96GiB | capacity: NONE
+$   0.20/hr | cpu_4x_general | 4x CPU General (16 GiB) | gpus 0 vcpus 4 ram 16GiB disk 100GiB | capacity: NONE
+[... unrelated account inventory removed ...]

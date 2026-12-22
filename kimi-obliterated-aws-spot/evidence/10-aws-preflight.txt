@@ -1,0 +1,49 @@
+# Read-only preflight of the AWS account: spot price, network, existing resources, storage quota and GPU machine images
+# Captured from the session transcript, tool output index 41. Call issued 2026-12-20T19:30:01.773Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+date -u +"checked %Y-%m-%d %H:%M:%SZ"
+echo "=== spot price now (us-east-1b/d)"; aws ec2 describe-spot-price-history --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --start-time $(date -u -v-3H +%Y-%m-%dT%H:%M:%SZ) --query 'SpotPriceHistory[].[AvailabilityZone,SpotPrice,Timestamp]' --output text | sort -k1,1 -k3,3r | awk '!s[$1]++'
+echo "=== spot placement score"; aws ec2 get-spot-placement-scores --instance-types p6-b300.48xlarge --target-capacity 1 --single-availability-zone --region-names us-east-1 --query 'SpotPlacementScores[].[AvailabilityZoneId,Score]' --output text
+echo "=== arch / nitro"; aws ec2 describe-instance-types --instance-types p6-b300.48xlarge --query 'InstanceTypes[0].[ProcessorInfo.SupportedArchitectures[0],Hypervisor,EnaSupport,NetworkInfo.EfaSupported,PlacementGroupInfo.SupportedStrategies|join(`,`,@)]' --output text
+echo "=== default VPC + subnet in us-east-1b"; aws ec2 describe-vpcs --filters Name=is-default,Values=true --query 'Vpcs[].[VpcId,CidrBlock]' --output text | sed -E 's/vpc-[0-9a-f]+/vpc-<id>/'
+aws ec2 describe-subnets --filters Name=availability-zone,Values=us-east-1b Name=default-for-az,Values=true --query 'Subnets[].[AvailabilityZone,AvailabilityZoneId,MapPublicIpOnLaunch,AvailableIpAddressCount]' --output text
+echo "=== existing: instances / volumes / key pairs / buckets / instance profiles"
+aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped --query 'length(Reservations[].Instances[])' --output text
+aws ec2 describe-volumes --query 'length(Volumes[])' --output text
+aws ec2 describe-key-pairs --query 'KeyPairs[].KeyName' --output text
+aws s3api list-buckets --query 'Buckets[].Name' --output text | tr '\t' '\n' | sed -E 's/[0-9]{12}/<acct>/g' | head -20
+aws iam list-instance-profiles --query 'InstanceProfiles[].InstanceProfileName' --output text
+echo "=== EBS quotas (gp3 TiB)"; aws service-quotas get-service-quota --service-code ebs --quota-code L-7A658B76 --query 'Quota.[QuotaName,Value]' --output text 2>&1 | tail -1
+echo "=== Deep Learning Base GPU AMIs (Ubuntu 24.04) via SSM"
+for p in base-oss-nvidia-driver-gpu-ubuntu-24.04 base-oss-nvidia-driver-gpu-ubuntu-22.04; do id=$(aws ssm get-parameter --name /aws/service/deeplearning/ami/x86_64/$p/latest/ami-id --query Parameter.Value --output text 2>&1 | tail -1); echo "$p -> $id"; case "$id" in ami-*) aws ec2 describe-images --image-ids $id --query 'Images[0].[Name,CreationDate,Description]' --output text | cut -c1-700;; esac; done
+echo "=== my public IP (for the SSH firewall rule)"; curl -s --max-time 10 https://checkip.amazonaws.com | sed -E 's/[0-9]+\.[0-9]+$/x.x/'
+
+## Output
+
+checked 2026-12-20 19:30:12Z
+=== spot price now (us-east-1b/d)
+us-east-1b	71.170100	2026-12-20T14:00:00+00:00
+us-east-1d	64.881700	2026-12-20T16:00:00+00:00
+=== spot placement score
+use1-az6	9
+use1-az2	1
+=== arch / nitro
+x86_64	nitro	None	True	cluster,partition,spread
+=== default VPC + subnet in us-east-1b
+=== existing: instances / volumes / key pairs / buckets / instance profiles
+0
+0
+[... unrelated account inventory removed ...]
+=== EBS quotas (gp3 TiB)
+Storage for General Purpose SSD (gp3) volumes, in TiB	50.0
+=== Deep Learning Base GPU AMIs (Ubuntu 24.04) via SSM
+base-oss-nvidia-driver-gpu-ubuntu-24.04 -> ami-0f3444b701cb8ef7c
+Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 24.04) 20261218	2026-12-19T15:03:07.000Z	Supported EC2 instances: G4dn, G5, G6, Gr6, Gr6f, G6e, G6f, G7, G7e, P4d, P4de, P5, P5e, P5en, P6-B200, P6-B300, P7-Rubin. Release notes: https://aws.amazon.com/releasenotes/aws-deep-learning-base-gpu-ami-ubuntu-24-04/
+base-oss-nvidia-driver-gpu-ubuntu-22.04 -> ami-00e2a6027e7057492
+Deep Learning Base OSS Nvidia Driver GPU AMI (Ubuntu 22.04) 20261218	2026-12-18T16:38:45.000Z	Supported EC2 instances: G4dn, G5, G6, Gr6, Gr6f, G6e, G6f, G7, G7e, P4d, P4de, P5, P5e, P5en, P6-B200, P6-B300. Release notes: https://aws.amazon.com/releasenotes/aws-deep-learning-base-gpu-ami-ubuntu-22-04/
+=== my public IP (for the SSH firewall rule)
+<ip>

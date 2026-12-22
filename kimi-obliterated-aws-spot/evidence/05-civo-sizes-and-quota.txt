@@ -1,0 +1,54 @@
+# List Civo GPU instance sizes per region and the account quota
+# Captured from the session transcript, tool output index 24. Call issued 2026-12-20T18:54:55.933Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+date -u +"checked %H:%M:%SZ"; echo "=== quota"; civo quota show 2>&1 | head -5; for R in lon1 nyc1 fra1 jkt1 mum1; do echo "=== $R GPU sizes"; civo size ls --region $R 2>&1 | grep -iE 'b300|b200|h100|h200|l40|a100|gpu|^\| *name' | cut -c1-200 | head -20; done
+
+## Output
+
+checked 18:55:09Z
+=== quota
+[... unrelated quota omitted ...]
+                CPUCore : <usage>/16
+          RAM Megabytes : <usage>/64512
+         Disk Gigabytes : <usage>/400
+[... unrelated quotas omitted ...]
+=== lon1 GPU sizes
+| Name                  | Description                        | Type       | CPU | RAM     | SSD  |
+| g4g.kube.small        | Small - Nvidia A100 80GB           | Kubernetes |  12 |   98304 |  200 |
+| g4g.kube.medium       | Medium - Nvidia A100 80GB          | Kubernetes |  24 |  196608 |  400 |
+| g4g.kube.large        | Large - Nvidia A100 80GB           | Kubernetes |  48 |  393216 |  800 |
+| g4g.kube.xlarge       | Extra Large - Nvidia A100 80GB     | Kubernetes |  96 |  786432 | 1600 |
+| g4g.small             | Small - Nvidia A100 80GB           | Instance   |  12 |   98304 |  200 |
+| g4g.medium            | Medium - Nvidia A100 80GB          | Instance   |  24 |  196608 |  400 |
+| g4g.large             | Large - Nvidia A100 80GB           | Instance   |  48 |  393216 |  800 |
+| g4g.xlarge            | Extra Large - Nvidia A100 80GB     | Instance   |  96 |  786432 | 1600 |
+| g4g.40.small          | Small - Nvidia A100 40GB           | Instance   |   8 |   57344 |  200 |
+| g4g.40.medium         | Medium - Nvidia A100 40GB          | Instance   |  16 |  114688 |  400 |
+| g4g.40.large          | Large - Nvidia A100 40GB           | Instance   |  32 |  229376 |  400 |
+| g4g.40.xlarge         | Extra Large - Nvidia A100 40GB     | Instance   |  64 |  458752 |  400 |
+| g4g.40.kube.small     | Small - Nvidia A100 40GB           | Kubernetes |   8 |   57344 |  100 |
+| g4g.40.kube.medium    | Medium - Nvidia A100 40GB          | Kubernetes |  16 |  114688 |  200 |
+| g4g.40.kube.large     | Large - Nvidia A100 40GB           | Kubernetes |  32 |  229376 |  400 |
+| g4g.40.kube.xlarge    | Extra Large - Nvidia A100 40GB     | Kubernetes |  64 |  458752 |  800 |
+| an.g1.h100.x1         | Small - Nvidia H100 80GB           | Instance   |  23 |  188416 |  200 |
+| an.g1.h100.kube.x1    | Small - Nvidia H100 80GB           | Kubernetes |  23 |  188416 |  200 |
+| an.g1.h100.x8         | Extra Large - Nvidia H100 80GB     | Instance   | 184 | 1048576 | 1500 |
+=== nyc1 GPU sizes
+| Name               | Description                    | Type       | CPU | RAM    | SSD  |
+| an.g1.l40s.x1      | Small - Nvidia L40S 40GB       | Instance   |  12 |  98304 |  200 |
+| an.g1.l40s.x2      | Medium - Nvidia L40S 40GB      | Instance   |  24 | 196608 |  400 |
+| an.g1.l40s.x4      | Large - Nvidia L40S 40GB       | Instance   |  48 | 393216 |  800 |
+| an.g1.l40s.x8      | Extra Large - Nvidia L40S 40GB | Instance   |  96 | 786432 | 1600 |
+| an.g1.l40s.kube.x1 | Small - Nvidia L40S 40GB       | Kubernetes |  12 |  98304 |  200 |
+| an.g1.l40s.kube.x2 | Medium - Nvidia L40S 40GB      | Kubernetes |  24 | 196608 |  400 |
+| an.g1.l40s.kube.x4 | Large - Nvidia L40S 40GB       | Kubernetes |  48 | 393216 |  800 |
+| an.g1.l40s.kube.x8 | Extra Large - Nvidia L40S 40GB | Kubernetes |  96 | 786432 | 1600 |
+=== fra1 GPU sizes
+| Name            | Description                 | Type       | CPU | RAM    | SSD |
+=== jkt1 GPU sizes
+| Name            | Description                 | Type       | CPU | RAM    | SSD |
+=== mum1 GPU sizes
+| Name            | Description                 | Type       | CPU | RAM    | SSD |

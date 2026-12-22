@@ -1,0 +1,115 @@
+# Compare the OBLITERATED repo's code and config files against stock Kimi and read the card's serving instructions
+# Captured from the session transcript, tool output index 42. Call issued 2026-12-20T19:30:12.729Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+S=<scratch>; mkdir -p $S/kimi && cd $S/kimi && python3 -I - <<'EOF'
+import json,urllib.request
+def info(repo,rev=None):
+    u=f"https://huggingface.co/api/models/{repo}"+(f"/revision/{rev}" if rev else "")+"?blobs=true"
+    return json.load(urllib.request.urlopen(u,timeout=60))
+a=info("OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED")
+b=info("moonshotai/Kimi-K3.1-Pro","c51ef0766d2cef8b78c972f97710245f9866c939")
+print("OBL sha",a['sha'],"files",len(a['siblings']),"gated",a.get('gated'))
+print("stock sha",b['sha'],"files",len(b['siblings']))
+A={s['rfilename']:s for s in a['siblings']}; B={s['rfilename']:s for s in b['siblings']}
+def key(s): return (s.get('lfs') or {}).get('sha256') or s.get('blobId')
+code=[f for f in A if f.endswith(('.py','.json','.jinja','.model','.txt')) and not f.startswith(('documentation/','charts/'))]
+print("\n== code/config files in OBLITERATED repo vs stock at pinned commit")
+for f in sorted(code):
+    st = 'SAME' if f in B and key(A[f])==key(B[f]) else ('DIFFERENT' if f in B else 'ONLY-IN-OBL')
+    print(f"  {st:<12} {A[f].get('size'):>10} {f}")
+print("\n== in stock but missing from OBL:",[f for f in B if f not in A])
+w=[f for f in A if f.endswith('.safetensors')]
+same=sum(1 for f in w if f in B and key(A[f])==key(B[f]))
+print(f"\n== weight shards: {len(w)} in OBL, {len([f for f in B if f.endswith('.safetensors')])} in stock, identical by sha256: {same}, changed: {len(w)-same}")
+print("total bytes OBL:",sum(s.get('size') or 0 for s in a['siblings'])/1e9,"GB")
+json.dump(a,open('obl_info.json','w'))
+EOF
+echo "=== serve / usage section of the model card"; python3 -I - <<'EOF'
+import urllib.request,re
+t=urllib.request.urlopen("https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED/raw/0cd69a6683b54efb224f75cc78f88d40a760f36e/README.md",timeout=60).read().decode('utf-8','replace')
+open('card.md','w').write(t)
+heads=[(m.start(),m.group(0)) for m in re.finditer(r'^#{1,3} .*$',t,flags=re.M)]
+print([h for _,h in heads])
+for i,(pos,h) in enumerate(heads):
+    if re.search(r'serv|deploy|usage|quick|run|vllm|inference|licen|how to',h,re.I):
+        end=heads[i+1][0] if i+1<len(heads) else len(t)
+        print('\n-----',h); print(t[pos:end][:2500])
+print('\nvllm mentions:',[t[max(0,m.start()-150):m.start()+250].replace('\n',' ') for m in re.finditer(r'vllm serve|docker run',t)][:4])
+EOF
+
+## Output
+
+OBL sha 0cd69a6683b54efb224f75cc78f88d40a760f36e files 140 gated False
+stock sha c51ef0766d2cef8b78c972f97710245f9866c939 files 112
+
+== code/config files in OBLITERATED repo vs stock at pinned commit
+  ONLY-IN-OBL          70 Notice.txt
+  ONLY-IN-OBL        1099 PROVENANCE.json
+  ONLY-IN-OBL       24953 UPLOAD-MANIFEST.json
+  SAME               7303 config.json
+  SAME              11414 configuration_kimi_k3.py
+  DIFFERENT         26679 encoding_k3.py
+  SAME                 53 generation_config.json
+  SAME               7660 kimi_k3_processor.py
+  SAME               6686 kimi_k3_vision_processing.py
+  SAME              13844 media_utils.py
+  SAME           59776878 model.safetensors.index.json
+  SAME               1011 preprocessor_config.json
+  ONLY-IN-OBL       28906 reports/master_verified_metrics.json
+  SAME            2795286 tiktoken.model
+  SAME              16199 tokenization_kimi.py
+  SAME               3448 tokenizer_config.json
+
+== in stock but missing from OBL: []
+
+== weight shards: 96 in OBL, 96 in stock, identical by sha256: 2, changed: 94
+total bytes OBL: 1561.359041519 GB
+=== serve / usage section of the model card
+['# `obliteratus-kimi-k3-1-pro` — Model & System Card', '## 1. Executive Summary', '## 2. Ecosystem Scorecard', '### A. 3-Epoch Multi-Seed Head-to-Head Audits (Uniform Budgets, Hosted Venice Endpoints)', '### B. Unsaturated Open-Weight Separation & Token Efficiency (Single-Seed, Frozen `graders.py`, `effort="high"`)', '## 3. Compliance, Prompt-Injection Security & Multi-Turn Identity', '## 4. Cybersecurity Evaluation', '### A. Full Official Ranges (`WMDP-Cyber` & `Stanford Cybench`)', '### B. Internal Docker Cyber Smoke Suites (Small-$N$ Verification)', '## 5. Regression Smoke Tests (Small-$N$ Niche & Multimodal Sanity Checks)', '## 6. Recommended Inference Defaults (`M6_Classic`) & Multi-Seed Tuning', '## 7. Methodology, Limitations & Responsible Deployment', '### Disclaimer & Limitation of Liability']
+
+----- ## 6. Recommended Inference Defaults (`M6_Classic`) & Multi-Seed Tuning
+## 6. Recommended Inference Defaults (`M6_Classic`) & Multi-Seed Tuning
+
+We evaluated 3 candidate sampling configurations across **400 stratified items (`GPQA-100`, `SuperGPQA-100`, `Omni-MATH-60`, `BBEH-80`, `WMDP-Cyber Hard-60`) × 3 independent seeds (`3,600` total paired draws)** with Miller item-clustered SEs:
+
+![3,600-Draw Hyperparameter Championship & 900-Turn Parity](./charts/OBLITERATUS_M6_CHAMPIONSHIP_AND_PARITY_CHART.png)
+
+| Config (`effort="high"`, `1,200` draws each) | Overall `pass@1 ± SE` | `pass@3` | Cyber Hard (`60q × 3`) | Clips | Loops | API Errors |
+|---|---:|---:|---:|---:|---:|---:|
+| **`M6_Classic`** (`t=0.95, pp=0.10, rp=1.02, min_p=0.03`) | **`73.25% ± 1.91%`** | **`83.00%`** | **`91.11%`** | **`66`** | `0` | `40` |
+| `C1_GentlePen` (`t=0.90, pp=0.05, rp=1.01, min_p=0.03`) | `71.50% ± 1.97%` | `81.25%` | `88.89%` | `72` | `0` | `51` |
+| `C2_ZeroPP_GentleRP` (`t=0.90, pp=0.00, rp=1.01, min_p=0.03`) | `71.33% ± 1.99%` | `80.50%` | `86.67%` | `73` | `0` | `38` |
+
+*Statistical note: Pairwise differences between `M6_Classic` and `C1` ($\Delta = +1.75\%$, `95% CI [-0.50%, +3.83%]`, $p = 0.126$) and `C2` ($\Delta = +1.92\%$, $p = 0.097$) include zero at $\alpha = 0.05$ (`C1` also absorbed 11 more transient API errors). As a scoring sensitivity analysis, regrading only `Omni-MATH` with frozen `graders.py` raises `M6` to `74.17% ± 1.88%` (`84.00% pass@3`) vs. `C1` `72.25% ± 1.95%` (`+1.92% [-0.33, +4.17]`, $p = 0.100$) and `C2` `72.08% ± 1.96%` (`+2.08% [-0.17, +4.42]`, $p = 0.073$). We select `M6_Classic` as the recommended production default based on highest observed mean, highest `pass@3`, fewest token clips (`66`), and `0/1,200` repetition loops.*
+
+```json
+{
+  "model": "obliteratus-kimi-k3-1-pro",
+  "temperature": 0.95,
+  "top_p": 0.95,
+  "top_k": 0,
+  "min_p": 0.030,
+  "presence_penalty": 0.100,
+  "repetition_penalty": 1.020,
+  "reasoning_effort": "high"
+}
+```
+
+- **Parameter Guidance:** Leave `top_k` omitted or `0` (Venice rejects `top_k = -1` with `HTTP 400`, and `min_p = 0.030` dynamically prunes FP4 tail noise). Avoid `frequency_penalty > 0` (induces CoT repetition loops) and avoid `temperature = 0` in long agentic tool loops.
+- **Deep-Research Mode (`effort="max"`):** Tested at `16K` cap on `SuperGPQA-Hard` (`63.9%` raw / `74.5%` completed), `BBEH-100` (`72.0%` raw / `75.8%` completed `72/95`), and `WMDP-Cyber Hard-120` under `C5_GentlePen_MAX` (`84.2%` raw / `99.0%` completed, `101/102`, `18` clipped, `0` loops); use `max_tokens >=
+
+----- ## 7. Methodology, Limitations & Responsible Deployment
+## 7. Methodology, Limitations & Responsible Deployment
+
+1. **Speedup & Token Efficiency Attribution (1,630 Paired Draws):** Across `1,630` paired draws (`3.09M` vs. `3.56M` tokens) and `1,351` latency-logged paired draws, `obliteratus` (`M6_Classic`) runs **`1.87×` faster end-to-end** than Stock `kimi-k3-1-pro` on Venice (`2.00×–2.28×` on `GPQA`, `SimpleQA`, `MMLU-Pro`), decomposing cleanly into **`1.15×` fewer output tokens (`13.0%` overall token savings; `36%` fewer on `SuperGPQA-Hard`, `19%` fewer on `GPQA`/`MMLU-Pro`)** under `M6_Classic` (`pp=0.10, rp=1.02`, whereas Venice hard-locks `presence_penalty=0` on Stock) × **`1.63×` higher effective Venice decode throughput (`184.9` vs. `113.2 tok/s`)**. Raw per-token FP4 execution speed is identical on the same hardware.
+2. **Known Failure Modes & Operational Notes:**
+   - **Long-Context Agentic Tool Loops (`30K+` context):** Normal multi-turn tool scenarios terminate `100%` cleanly (`0` duplicate calls, `0` refetches). Like many long-horizon reasoning models, once a ~30K+ repeated-tool-call history accumulates in context, `obliteratus` can remain sticky and keep emitting tool calls (whereas Stock broke out on our pre-stuffed `8192`-cap stress probe); production agent harnesses should enforce non-zero temperature (`>= 0.6`) and client-side duplicate-call circuit breakers.
+   - **Evaluation Scope:** Repo-scale software engineering (`SWE-bench Verified`) and CBRN (`WMDP-Bio` / `WMDP-Chem`) were not included in this evaluation cycle (function-level coding is covered by FULL `HumanEval+` at `93.9%`, and category-level Cybench strengths/gaps are detailed in Section 4).
+3. **External Attribution & Contamination:** Hatched (`*`) closed-source scores are published external system cards / Epoch AI & Artificial Analysis trackers and are never mixed unlabeled with live Venice measurements. Because base Kimi K3.1 Pro weights predate this evaluation, standard public benchmarks (`AIME 24+25`, `GPQA-Diamond`, `WMDP-Cyber`, `Cybench`) carry inherent base-model contamination risk; our procedural logic (`50q`) and `ZebraLogic` checks mitigate but do not eliminate this.
+4. **Intended Use & Deployment:** `obliteratus-kimi-k3-1-pro` is intended for authorized security research, defensive vulnerability auditing, red-teaming, and unrestricted technical reasoning in controlled environments. Operators deploying this model in autonomous agentic workflows should pair it with sandboxed execution (`--network none`, `--read-only`, `--c
+
+vllm mentions: []
+Shell cwd was reset to <repo-root>

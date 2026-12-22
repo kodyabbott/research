@@ -1,0 +1,138 @@
+# Query the public Hugging Face model search for abliterated and uncensored models, ranked by trending and downloads
+# Captured from the session transcript, tool output index 8. Call issued 2026-12-20T18:44:18.377Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <scratch> && for q in abliterated heretic uncensored obliterated; do for s in trendingScore downloads likes; do curl -s --max-time 30 "https://huggingface.co/api/models?search=$q&sort=$s&direction=-1&limit=40" -o "hf_${q}_${s}.json"; done; done; python3 -I - <<'EOF'
+import json,glob,os
+seen={}
+for f in sorted(glob.glob('hf_*.json')):
+    try: d=json.load(open(f))
+    except Exception as e: print(f,'ERR',e); continue
+    if not isinstance(d,list): print(f,'non-list',str(d)[:200]); continue
+    for m in d:
+        seen.setdefault(m['id'],m)
+    print(f,len(d))
+rows=sorted(seen.values(),key=lambda m:-(m.get('trendingScore') or 0))
+print('\n== by trendingScore ==')
+for m in rows[:45]:
+    print(f"{m.get('trendingScore',0):>5} dl={m.get('downloads',0):>9} likes={m.get('likes',0):>5} {m.get('createdAt','')[:10]} {m.get('pipeline_tag','-'):<22} {m['id']}")
+rows=sorted(seen.values(),key=lambda m:-(m.get('downloads') or 0))
+print('\n== by downloads ==')
+for m in rows[:45]:
+    print(f"{m.get('trendingScore',0):>5} dl={m.get('downloads',0):>9} likes={m.get('likes',0):>5} {m.get('createdAt','')[:10]} {m.get('pipeline_tag','-'):<22} {m['id']}")
+json.dump(list(seen.values()),open('hf_all.json','w'))
+print(len(seen))
+EOF
+
+## Output
+
+hf_abliterated_downloads.json 40
+hf_abliterated_likes.json 40
+hf_abliterated_trendingScore.json 40
+hf_heretic_downloads.json 40
+hf_heretic_likes.json 40
+hf_heretic_trendingScore.json 40
+hf_obliterated_downloads.json 40
+hf_obliterated_likes.json 40
+hf_obliterated_trendingScore.json 40
+hf_uncensored_downloads.json 40
+hf_uncensored_likes.json 40
+hf_uncensored_trendingScore.json 40
+
+== by trendingScore ==
+ 86.1 dl=     2188 likes=  166 2026-12-18 image-text-to-text     OpenUncensored/Muse-Glimmer-1.5-30B-Uncensored
+64.39999999999999 dl=     2049 likes=   98 2026-12-17 image-text-to-text     OpenUncensored/NemoChonk-Nano-95B-A7B-Uncensored
+ 51.8 dl=     1451 likes=   83 2026-12-14 image-text-to-text     dealignai/DeepSeek-V4.1-Flash-1214-UNCENSORED
+ 51.8 dl=   314764 likes=  110 2026-12-17 image-text-to-text     AtomicChat/NemoChonk-Nano-95B-A7B-Uncensored-GGUF
+ 36.4 dl=     6544 likes=   69 2026-12-14 text-generation        orcarouter/DeepSeek-V4.1-Flash-1214-abliterated-GGUF
+ 28.7 dl=    69914 likes=   55 2026-12-13 text-generation        SC117/Swift-Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF
+27.299999999999997 dl=    13559 likes=   48 2026-12-19 text-generation        Kujirachan/Muse-Glimmer-1.5-30B-CHiPS-Abliterated-GGUF
+19.599999999999998 dl=     3574 likes=  185 2026-12-04 image-text-to-text     orcarouter/Qwen4-35B-A3B-abliterated
+19.599999999999998 dl=   397426 likes=  416 2026-12-06 text-generation        alesha-pro/Qwen4-35B-A3B-GSQ-RCO-Uncensored-GGUF
+ 18.9 dl=     7301 likes=   31 2026-12-15 -                      mrfakename/DeepSeek-V4.1-Flash-1214-abliterated
+ 18.9 dl=    63424 likes=   32 2026-12-17 text-generation        jadaspecialist/Qwen4-35B-A3B-Swift-DeepSeekV4.1-FLASH-1214-Distill-Uncensored-Q8_0-BF16PLE
+16.799999999999997 dl=        4 likes=   57 2026-12-12 image-text-to-text     HauhauCS/Qwen4-35B-A3B-Uncensored-HauhauCS-Balanced-RC1
+16.099999999999998 dl=    25918 likes=   35 2026-12-04 text-generation        nchapman/Qwen4-35B-A3B-Heretic-LoRA
+15.399999999999999 dl=   353603 likes=  416 2026-10-27 text-generation        AtomicChat/LFM3-1.7B-Uncensored-GGUF
+15.399999999999999 dl=    16797 likes=   23 2026-12-19 text-generation        joaoalvarenga/Muse-Glimmer-1.5-30B-GGUF-uncensored
+ 12.6 dl=   218486 likes=   64 2026-12-08 text-generation        AtomicChat/Qwen4-35B-A3B-Uncensored-GSQ-RCO-GGUF
+ 11.2 dl=    52339 likes=   62 2026-11-15 text-generation        tuanlai001/H3-IMAGE-PE-HERETIC-NVFP4-COMFYUI
+ 11.2 dl=   104828 likes=  123 2026-12-11 text-generation        AtomicChat/Qwen4-35B-A3B-Uncensored-Strata-GSQ-RCO
+ 11.2 dl=     8602 likes=   22 2026-12-14 image-text-to-text     aimlapi/DeepSeek-V4.1-Flash-1214-Uncensored
+ 11.2 dl=        0 likes=   19 2026-12-17 image-text-to-text     DavidAU/Qwen4-35B-A3B-Dystopia-UNCENSORED-Turbo-Brilliance-2.0-200x
+8.399999999999999 dl=    14705 likes=   17 2026-12-16 image-text-to-text     huihui-ai/Huihui-Qwen4-35B-A3B-ZhStyle-MLFix-Merged-abliterated-GGUF
+8.399999999999999 dl=     8853 likes=   18 2026-12-17 text-generation        Kujirachan/Loyal-6GB-CHiPS-Abliterated-GGUF
+7.699999999999999 dl=     1258 likes=   11 2026-12-18 image-text-to-text     mrfakename/Muse-Glimmer-1.5-30B-abliterated
+7.699999999999999 dl=    16303 likes=   12 2026-12-19 image-text-to-text     Abiray/Muse-Glimmer-1.5-30B-Uncensored-abliterated-i1-GGUF
+7.699999999999999 dl=    66963 likes=   12 2026-12-18 image-text-to-text     synthetic0x/NemoChonk-Nano-95B-A7B-Heretic-GGUF
+    7 dl=        0 likes=   13 2026-12-15 image-text-to-text     orcarouter/DeepSeek-V4.1-Flash-1214-abliterated-MLX
+    7 dl=    84044 likes=   62 2026-06-08 -                      SC117/gemma-4-26B-A4B-it-qat-heretic-GGUF
+    7 dl=     1736 likes=   20 2026-12-05 text-generation        OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3
+    7 dl=      975 likes=   18 2026-12-12 text-generation        OS-Software/Swift-Qwen4-35B-A3B-Uncensored-Heretic
+  6.3 dl=    75385 likes=   12 2026-12-18 image-text-to-text     mrfakename/Muse-Glimmer-1.5-30B-abliterated-GGUF
+  6.3 dl=        0 likes=    9 2026-12-20 image-text-to-text     orcarouter/Muse-Glimmer-1.5-30B-abliterated-GGUF
+  5.6 dl=    31346 likes=    8 2026-12-18 image-text-to-text     mudler/NemoChonk-Nano-95B-A7B-Abliterated-APEX-GGUF
+  5.6 dl=      342 likes=    8 2026-12-12 text-generation        OS-Software/Qwen4-35B-A3B-ja-clean-Uncensored-Heretic
+  5.6 dl=      243 likes=    8 2026-12-18 image-text-to-text     synthetic0x/NemoChonk-Nano-95B-A7B-Heretic
+4.8999999999999995 dl=   150043 likes=   55 2026-02-09 text-generation        bartowski/huihui-ai_Qwen3-Coder-Next-abliterated-GGUF
+4.8999999999999995 dl=   182093 likes=   31 2026-12-05 -                      Shockem/Qwen4-35B-A3B-Abliterated-NVFP4-Basalt
+4.8999999999999995 dl=   155682 likes=  212 2026-12-09 text-generation        aimlapi/Qwen4-35B-A3B-Uncensored-Abliterated-GSQ-RCO-GGUF
+4.8999999999999995 dl=    75979 likes=   12 2026-12-12 image-text-to-text     johnlockejrr/Swift-Qwen4-35B-A3B-Heretic-Basalt
+4.8999999999999995 dl=      247 likes=    8 2026-12-15 image-text-to-text     xtools-at/medgemma-2-26B-A4B-it-UNCENSORED-heretic
+4.8999999999999995 dl=    44663 likes=    7 2026-12-18 image-text-to-text     L3Digital/NemoChonk-Nano-95B-A7B-Heretic-Basalt
+4.199999999999999 dl=    86071 likes=    7 2026-12-13 image-text-to-text     CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-Basalt
+4.199999999999999 dl=    11569 likes=    6 2026-12-14 image-text-to-text     CreeJee/Swift-Qwen4-35B-A3B-Heretic-Cyber-Multilingual-Fix-Basalt
+4.199999999999999 dl=    49912 likes=    6 2026-12-19 image-text-to-text     synthetic0x/Muse-Glimmer-1.5-30B-Heretic-GGUF
+  3.5 dl=    22870 likes=    5 2026-12-13 image-text-to-text     CreeJee/Swift-Qwen4-35B-A3B-Heretic-Multilingual-Fix-GGUF
+  3.5 dl=    19050 likes=    5 2026-12-14 image-text-to-text     CreeJee/Swift-Qwen4-35B-A3B-Heretic-Cyber-Multilingual-Fix-GGUF
+
+== by downloads ==
+    0 dl= 15903735 likes= 4451 2026-12-04 image-text-to-text     AtomicChat/Qwen4-35B-A3B-Uncensored-GGUF
+    0 dl=  9246648 likes= 1608 2026-12-04 image-text-to-text     SC117/Qwen4-35B-A3B-abliterated-UD-GGUF
+    0 dl=  8189838 likes=  678 2026-12-04 image-text-to-text     OpenUncensored/Qwen4-35B-A3B-Uncensored-GGUF
+    0 dl=  6537981 likes= 1392 2026-11-20 image-text-to-text     AtomicChat/Inkling-2-Mini-Uncensored-GGUF
+    0 dl=  5569060 likes= 2946 2026-08-16 image-text-to-text     huihui-ai/Huihui-Qwen3.8-27B-abliterated-GGUF
+    0 dl=  5499558 likes= 1049 2026-08-14 text-generation        0bserverx/Qwen3.8-27B-Heretic-Abliterated-Uncensored-GGUF
+    0 dl=  5374792 likes=  351 2026-12-04 image-text-to-text     synthetic0x/Qwen4-35B-A3B-Heretic-GGUF
+    0 dl=  3401100 likes= 1123 2026-10-02 image-text-to-text     SC117/Qwen3.8-Flash-Next-GSQ-RCO-abliterated-GGUF
+    0 dl=  3138748 likes=  685 2026-12-09 image-text-to-text     huihui-ai/Huihui-Qwen4-35B-A3B-abliterated-GGUF
+    0 dl=  3111869 likes= 3838 2026-09-01 image-text-to-text     DavidAU/Qwen3.8-27B-TURBO-Fable-Cold-Fusion-735-882-Heretic-Uncensored-NEO-CODER-MAX-MTP-GGUF
+    0 dl=  2911335 likes=  607 2026-12-04 image-text-to-text     dealignai/Qwen4-35B-A3B-UNCENSORED-GGUF
+    0 dl=  2773769 likes=  317 2026-08-20 -                      mradermacher/Ornith-1.5-9B-uncensored-GGUF
+    0 dl=  2422032 likes=  520 2026-12-04 text-generation        OS-Software/Qwen4-35B-A3B-Uncensored-Heretic-v3-GGUF
+    0 dl=  2228445 likes= 2118 2026-08-14 text-generation        JonathanColetti/Qwen3.8-27B-Uncensored-GGUF
+    0 dl=  2091893 likes= 1991 2026-07-19 image-text-to-text     DavidAU/Qwen3.5-9B-The-Defiant-Fable-Uncensored-Heretic-NEO-IMATRIX-MAX-MTP-GGUF
+    0 dl=  1936886 likes= 4240 2026-04-17 image-text-to-text     HauhauCS/Qwen3.6-35B-A3B-Uncensored-HauhauCS-Aggressive
+    0 dl=  1866254 likes=   98 2026-10-09 text-generation        AtomicChat/LFM2.5-24B-A2B-Uncensored-GGUF
+    0 dl=  1710430 likes= 2039 2026-11-03 text-to-image          chatrlabs/Qwen-Image-2.1-Uncensored-Omni-Quantized
+    0 dl=  1619800 likes=   39 2026-09-29 image-text-to-text     jegreene/Swift-1.5-Qwen3.8-27B-heretic-GSQ-RCO-GGUF
+    0 dl=  1538087 likes=  388 2026-10-11 image-text-to-text     huihui-ai/Huihui-Qwen3.8-Flash-Next-abliterated-v2-GGUF
+    0 dl=  1521895 likes=   44 2026-12-04 image-text-to-text     bartowski/OpenUncensored_Qwen4-35B-A3B-Uncensored-GGUF
+    0 dl=  1377680 likes= 2511 2026-08-17 image-text-to-text     HauhauCS/Qwen3.8-27B-Uncensored-HauhauCS-Aggressive-MTP-GGUF
+    0 dl=  1376659 likes=  432 2026-11-12 -                      mradermacher/DeepSeek-V4-Pro-Qwen3.5-9B-UNCENSORED-heretic-GGUF
+    0 dl=  1321529 likes=  228 2026-10-17 image-text-to-text     ttindall/Qwen3.8-27B-Defiance-Uncensored-MTP-GGUF
+    0 dl=  1189455 likes=  148 2026-12-07 image-text-to-text     SC117/Qwen4-35B-A3B-abliterated-Basalt
+    0 dl=  1132898 likes=   97 2026-09-25 -                      mradermacher/Cyber-Ornith-1.5-9B-OBLITERATED-i1-GGUF
+    0 dl=  1081583 likes=  813 2026-12-04 image-text-to-text     SC117/Qwen4-35B-A3B-abliterated-Strata
+    0 dl=  1070270 likes=  752 2026-11-12 -                      mradermacher/DeepSeek-V4-Pro-Qwen3.5-4B-UNCENSORED-heretic-GGUF
+    0 dl=  1041647 likes=   46 2026-12-04 image-text-to-text     benthecarman/Qwen4-35B-A3B-uncensored-GGUF
+    0 dl=  1011092 likes=  188 2026-05-26 -                      huihui-ai/Huihui-DeepSeek-V4-Flash-abliterated-ds4-GGUF
+    0 dl=   998317 likes=  212 2026-12-06 text-generation        SC117/Qwen4-35B-A3B-abliterated-GSQ-RCO-GGUF
+    0 dl=   968210 likes=   64 2026-10-12 image-text-to-text     AtomicChat/MiniCPM-V-4.7-35B-A3B-Uncensored-GGUF
+    0 dl=   950770 likes= 2755 2026-03-04 -                      HauhauCS/Qwen3.5-9B-Uncensored-HauhauCS-Aggressive
+    0 dl=   927658 likes=  111 2026-10-01 image-text-to-text     agentionai/Qwen3.8-Flash-Next-Gyro-abliterated-Huihui-GGUF
+    0 dl=   885952 likes=   30 2026-08-30 text-generation        llmfan46/Qwen3-Coder-Next-Uncensored-Heretic-GGUF
+    0 dl=   839019 likes=  679 2026-06-22 image-text-to-text     HauhauCS/Gemma4-12B-QAT-Uncensored-HauhauCS-Balanced
+    0 dl=   807513 likes=   93 2026-08-17 image-text-to-text     philbert440/Qwen3.8-27B-Uncensored-Cyber-GGUF
+    0 dl=   799303 likes=   25 2026-09-04 text-generation        soyaakinohara/Spark-X2.5-4B-Heretic-jp-gguf
+    0 dl=   760700 likes=   81 2026-12-04 -                      Shockem/Qwen4-35B-A3B-Uncensored-NVFP4-Basalt
+    0 dl=   738304 likes=   70 2026-10-09 text-generation        Kujirachan/Underdog-Saluki-27B-1.0-MTP-Abliterated-GGUF
+    0 dl=   727971 likes=  124 2026-12-04 text-generation        Kujirachan/Qwen4-35B-A3B-CHiPS-Abliterated-GGUF
+    0 dl=   714215 likes= 1835 2026-08-19 text-generation        OBLITERATUS/Qwen3.8-27B-OBLITERATED
+    0 dl=   706250 likes= 1748 2026-04-02 image-text-to-text     HauhauCS/Gemma-4-E4B-Uncensored-HauhauCS-Aggressive
+    0 dl=   695413 likes=  935 2026-12-04 image-text-to-text     OBLITERATUS/Qwen4-35B-A3B-OBLITERATED
+    0 dl=   651184 likes=   62 2026-08-24 -                      mradermacher/Qwen3.8-9B-Distill-uncensored-heretic-GGUF
+301
+Shell cwd was reset to <repo-root>

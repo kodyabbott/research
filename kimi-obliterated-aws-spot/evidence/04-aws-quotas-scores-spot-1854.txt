@@ -1,0 +1,51 @@
+# Re-check AWS GPU quotas, spot placement scores and spot prices now that the login is fresh
+# Captured from the session transcript, tool output index 23. Call issued 2026-12-20T18:54:54.055Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER=""
+date -u +"checked %H:%M:%SZ"
+aws sts get-caller-identity --query 'Arn' --output text 2>&1 | sed -E 's/[0-9]{12}/<acct>/g' | cut -c1-160
+echo "=== P spot quota (L-7212CCBC) / P on-demand quota (L-417A185B)"
+for R in us-east-1 us-west-2 eu-west-2 ap-northeast-1 ap-northeast-2 sa-east-1; do s=$(aws service-quotas get-service-quota --region $R --service-code ec2 --quota-code L-7212CCBC --query 'Quota.Value' --output text 2>&1 | tail -1 | cut -c1-70); o=$(aws service-quotas get-service-quota --region $R --service-code ec2 --quota-code L-417A185B --query 'Quota.Value' --output text 2>&1 | tail -1 | cut -c1-70); echo "$R spot=$s ondemand=$o"; done
+echo "=== spot placement score, 1x p6-b300.48xlarge"
+aws ec2 get-spot-placement-scores --region us-east-1 --instance-types p6-b300.48xlarge --target-capacity 1 --single-availability-zone --region-names us-east-1 us-west-2 eu-west-2 ap-northeast-1 ap-northeast-2 sa-east-1 --query 'SpotPlacementScores[].[Region,AvailabilityZoneId,Score]' --output text 2>&1 | sort -k3 -n -r | head -12
+echo "=== latest spot price per zone"
+for R in us-east-1 us-west-2 eu-west-2 ap-northeast-1 ap-northeast-2; do aws ec2 describe-spot-price-history --region $R --instance-types p6-b300.48xlarge p6-b200.48xlarge --product-descriptions "Linux/UNIX" --start-time $(date -u -v-6H +%Y-%m-%dT%H:%M:%SZ) --query 'SpotPriceHistory[].[InstanceType,AvailabilityZone,SpotPrice,Timestamp]' --output text 2>&1 | sort -k1,2 -k4,4r | awk '!s[$1 $2]++'; done
+
+## Output
+
+checked 18:54:55Z
+arn:aws:sts::<acct>:assumed-role/<sso-role>/<email>
+=== P spot quota (L-7212CCBC) / P on-demand quota (L-417A185B)
+us-east-1 spot=192.0 ondemand=0.0
+us-west-2 spot=128.0 ondemand=0.0
+eu-west-2 spot=8.0 ondemand=0.0
+ap-northeast-1 spot=8.0 ondemand=0.0
+ap-northeast-2 spot=8.0 ondemand=0.0
+sa-east-1 spot=8.0 ondemand=0.0
+=== spot placement score, 1x p6-b300.48xlarge
+us-west-2	usw2-az2	9
+us-west-2	usw2-az1	9
+us-east-1	use1-az6	9
+sa-east-1	sae1-az3	9
+ap-northeast-2	apne2-az3	9
+ap-northeast-1	apne1-az4	9
+ap-northeast-1	apne1-az1	9
+eu-west-2	euw2-az4	8
+us-east-1	use1-az2	1
+sa-east-1	sae1-az2	1
+=== latest spot price per zone
+p6-b200.48xlarge	us-east-1b	75.215500	2026-12-20T18:00:00+00:00
+p6-b300.48xlarge	us-east-1b	71.170100	2026-12-20T14:00:00+00:00
+p6-b300.48xlarge	us-east-1d	64.881700	2026-12-20T16:00:00+00:00
+p6-b200.48xlarge	us-west-2a	59.238100	2026-12-20T13:00:00+00:00
+p6-b200.48xlarge	us-west-2b	53.023100	2026-12-20T13:00:00+00:00
+p6-b200.48xlarge	us-west-2d	67.427600	2026-12-20T18:00:00+00:00
+p6-b300.48xlarge	us-west-2a	57.165600	2026-12-20T16:00:00+00:00
+p6-b300.48xlarge	us-west-2b	57.698100	2026-12-20T17:00:00+00:00
+p6-b300.48xlarge	eu-west-2d	77.609600	2026-12-20T18:00:00+00:00
+p6-b300.48xlarge	ap-northeast-1a	67.214000	2026-12-20T18:00:00+00:00
+p6-b300.48xlarge	ap-northeast-1c	86.395200	2026-12-20T16:00:00+00:00
+p6-b300.48xlarge	ap-northeast-2c	71.684000	2026-12-20T16:00:00+00:00

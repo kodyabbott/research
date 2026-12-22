@@ -1,0 +1,59 @@
+# List Civo's London B200, B300 and H100 sizes in full, the account quota, and the quota commands the CLI offers
+# Captured from the session transcript, tool output index 28. Call issued 2026-12-20T19:04:09.990Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+date -u +"checked %H:%M:%SZ"; echo "=== quota (full)"; civo quota show 2>&1 | head -8; echo "=== lon1 sizes matching b200/b300/h100 (untruncated)"; civo size ls --region lon1 2>&1 | grep -iE 'b300|b200|h100|^\| *name' | cut -c1-220; echo "=== quota subcommands"; civo quota --help 2>&1 | head -30; echo "=== civo version"; civo version 2>&1 | head -3
+
+## Output
+
+checked 19:04:21Z
+=== quota (full)
+[... unrelated quota omitted ...]
+                CPUCore : <usage>/16
+          RAM Megabytes : <usage>/64512
+         Disk Gigabytes : <usage>/400
+[... unrelated quotas omitted ...]
+=== lon1 sizes matching b200/b300/h100 (untruncated)
+| Name                  | Description                        | Type       | CPU | RAM     | SSD  |
+| an.g1.h100.x1         | Small - Nvidia H100 80GB           | Instance   |  23 |  188416 |  200 |
+| an.g1.h100.kube.x1    | Small - Nvidia H100 80GB           | Kubernetes |  23 |  188416 |  200 |
+| an.g1.h100.x8         | Extra Large - Nvidia H100 80GB     | Instance   | 184 | 1048576 | 1500 |
+| an.g1.h100.kube.x8    | Extra Large - Nvidia H100 80GB     | Kubernetes | 184 | 1048576 | 1500 |
+| an.g1.b200sxm.x8      | Extra Large - NVIDIA B200 - 180GB  | Instance   | 220 | 2621440 | 7000 |
+| an.g1.b200sxm.kube.x8 | Extra Large - NVIDIA B200 - 180GB  | Kubernetes | 220 | 2621440 | 7000 |
+| an.g1.b300sxm.x8      | Extra Large - NVIDIA B300 - 288GB  | Instance   |  80 | 1875968 | 1000 |
+=== quota subcommands
+Show your current quota and usage.
+If you wish to use a custom format, the available fields are:
+
+	* InstanceCountLimit
+	* InstanceCountUsage
+	* CPUCoreLimit
+	* CPUCoreUsage
+	* RAMMegabytesLimit
+	* RAMMegabytesUsage
+	* DiskGigabytesLimit
+	* DiskGigabytesUsage
+	* DiskVolumeCountLimit
+	* DiskVolumeCountUsage
+	* DiskSnapshotCountLimit
+	* DiskSnapshotCountUsage
+	* PublicIPAddressLimit
+	* PublicIPAddressUsage
+	* SubnetCountLimit
+	* SubnetCountUsage
+	* NetworkCountLimit
+	* NetworkCountUsage
+	* SecurityGroupLimit
+	* SecurityGroupUsage
+	* SecurityGroupRuleLimit
+	* SecurityGroupRuleUsage
+	* LoadBalancerCountLimit
+	* LoadBalancerCountUsage
+	* ObjectStoreGigabytesLimit
+	* ObjectStoreGigabytesUsage
+	* DatabaseCountLimit
+=== civo version
+Civo CLI v1.8.0
