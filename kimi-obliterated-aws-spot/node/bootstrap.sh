@@ -45,6 +45,9 @@ assets() {  # helper files live beside this script in the bucket's boot/ prefix
 
 disks() {
   if mountpoint -q $DATA; then log "disks: $DATA already mounted"; return; fi
+  # The AMI mounts instance store at /opt/dlami/nvme during boot; give it time
+  # before deciding it is absent and building an array ourselves.
+  for _ in $(seq 1 24); do mountpoint -q /opt/dlami/nvme && break; sleep 5; done
   if mountpoint -q /opt/dlami/nvme; then
     log "disks: the AMI already mounted instance store at /opt/dlami/nvme; using it"
     mkdir -p /opt/dlami/nvme/kimi && ln -sfn /opt/dlami/nvme/kimi $DATA
@@ -66,8 +69,14 @@ attach() {
   iid=$(curl -s -H "X-aws-ec2-metadata-token: $tok" http://169.254.169.254/latest/meta-data/instance-id)
   dev=/dev/disk/by-id/nvme-Amazon_Elastic_Block_Store_${VOLUME_ID/-/}
   if [ ! -e "$dev" ]; then
-    aws ec2 attach-volume --volume-id "$VOLUME_ID" --instance-id "$iid" --device /dev/sdf >/dev/null \
-      || { log "attach: could not attach $VOLUME_ID (other zone, or still held by the last node); continuing without EBS"; return 0; }
+    # After a spot interruption the volume stays attached to the old node until
+    # that node is gone, so keep trying for about five minutes before giving up.
+    local ok=0
+    for _ in $(seq 1 30); do
+      if aws ec2 attach-volume --volume-id "$VOLUME_ID" --instance-id "$iid" --device /dev/sdf >/dev/null 2>&1; then ok=1; break; fi
+      sleep 10
+    done
+    [ $ok = 1 ] || { log "attach: could not attach $VOLUME_ID (other zone, or still held by the last node); continuing without EBS"; return 0; }
     for _ in $(seq 1 60); do [ -e "$dev" ] && break; sleep 2; done
   fi
   [ -e "$dev" ] || { log "attach: device never appeared; continuing without EBS"; return 0; }
