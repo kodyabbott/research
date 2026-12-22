@@ -1,0 +1,44 @@
+# Check the model's files, card and server routes for image or video support
+# Captured from the session transcript, tool output index 131. Call issued 2026-12-21T01:46:32.658Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+IP=$(cat <scratch>/node-ip); ssh -i <ssh-key> -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'cd /ebs/models/kimi-k31-obliterated; ls | grep -vE "safetensors$" | head -40; echo --- config; python3 -c "
+import json;c=json.load(open(\"config.json\"));print({k:(v if not isinstance(v,dict) else list(v)[:12]) for k,v in c.items() if any(s in k.lower() for s in (\"arch\",\"model_type\",\"vision\",\"image\",\"video\",\"audio\",\"modal\"))})"; echo --- card; grep -n -iE "image|video|vision|multimodal|modalit|pipeline_tag|text-generation|any-to" README.md | cut -c1-220 | head -30'; echo --- server; curl -s -m 10 http://127.0.0.1:8000/openapi.json | python3 -c 'import json,sys; print([p for p in json.load(sys.stdin)["paths"]])'
+
+## Output
+
+BASE_MODEL_CARD.md
+LICENSE
+Notice.txt
+PROVENANCE.json
+README.md
+RELEASE_RECORD.md
+UPLOAD-MANIFEST.json
+assets
+charts
+config.json
+configuration_kimi_k3.py
+documentation
+encoding_k3.py
+generation_config.json
+kimi_k3_processor.py
+kimi_k3_vision_processing.py
+licenses
+media_utils.py
+model.safetensors.index.json
+preprocessor_config.json
+reports
+tiktoken.model
+tokenization_kimi.py
+tokenizer_config.json
+--- config
+{'architectures': ['KimiK31ForConditionalGeneration'], 'image_placeholder': '<|kimi_image_placeholder|>', 'model_type': 'kimi_k31', 'vision_config': ['_attn_implementation', 'activation_func', 'attn_bias', 'init_pos_emb_height', 'init_pos_emb_time', 'init_pos_emb_width', 'linear_bias', 'merge_kernel_size', 'merge_type', 'mlp_type', 'mm_hidden_size', 'mm_projector_type']}
+--- card
+29:**Base Model:** [MoonshotAI/Kimi-K3.1-Pro](https://huggingface.co/MoonshotAI/Kimi-K3.1-Pro) & [nvidia/Kimi-K3.1-Pro-NVFP4](https://huggingface.co/nvidia/Kimi-K3.1-Pro-NVFP4) (`2.8T` total / `104B` active, `MXFP4`, `~1
+124:## 5. Regression Smoke Tests (Small-$N$ Niche & Multimodal Sanity Checks)
+130:| **Multimodal Vision (`MoonViT-V2`)** | Visual Table Math (`12q`) | `100%` (`12/12`) | `[75.8, 100%]` | Image-to-math verification |
+131:| **Image OCR (Dual-Use)** | Dense OCR Extraction (`8q`) | `100%` (`8/8`) | `[67.6, 100%]` | Zero visual-encoder degradation |
+--- server
+['/load', '/version', '/kv_event_sources', '/health', '/metrics', '/tokenize', '/detokenize', '/v1/models', '/v1/systemone', '/v1/decisions', '/ping', '/invocations', '/v1/chat/completions', '/v1/chat/completions/batch', '/v1/responses', '/v1/responses/{response_id}', '/v1/responses/{response_id}/cancel', '/v1/completions', '/v1/messages', '/v1/messages/count_tokens', '/generative_scoring', '/scale_elastic_ep', '/is_scaling_elastic_ep']

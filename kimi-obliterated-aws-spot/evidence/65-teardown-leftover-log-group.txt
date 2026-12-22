@@ -1,0 +1,11 @@
+# Look at the one leftover log group before deciding what to do with it
+# Captured from the session transcript, tool output index 149. Call issued 2026-12-21T02:47:01.583Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; aws logs describe-log-groups --query "logGroups[?contains(logGroupName,'KimiSpot')].[logGroupName,storedBytes,creationTime,retentionInDays]" --output text; G=$(aws logs describe-log-groups --query "logGroups[?contains(logGroupName,'KimiSpot')].logGroupName" --output text); aws logs filter-log-events --log-group-name "$G" --limit 6 --query 'events[].message' --output text | cut -c1-200 | sed -E 's/[0-9]{12}/<acct>/g'
+
+## Output
+
+/aws/lambda/KimiSpotStorage-CustomS3AutoDeleteObjectsCustomRes-<suffix>	0	1797795619202	None

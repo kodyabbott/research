@@ -1,0 +1,19 @@
+# Check AWS sign-in and what Kimi resources still exist
+# Captured from the session transcript, tool output index 95. Call issued 2026-12-21T00:25:24.975Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1; date -u +%FT%TZ; aws sts get-caller-identity --query 'Arn' --output text 2>&1 | sed -E 's/[0-9]{12}/<acct>/g'; echo '--- stacks'; aws cloudformation list-stacks --query "StackSummaries[?starts_with(StackName,'KimiSpot') && StackStatus!='DELETE_COMPLETE'].[StackName,StackStatus,LastUpdatedTime]" --output text 2>&1; echo '--- volumes'; aws ec2 describe-volumes --filters Name=tag:Project,Values=kimi-spot --query 'Volumes[].[VolumeId,State,Size,AvailabilityZone,Throughput]' --output text 2>&1; echo '--- instances'; aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'Reservations[].Instances[].[InstanceId,State.Name]' --output text 2>&1; echo '--- git'; git status --short | head; git log --oneline | head -3
+
+## Output
+
+[... local profile count omitted ...]
+2026-12-21T00:25:25Z
+arn:aws:sts::<acct>:assumed-role/<sso-role>/<email>
+--- stacks
+KimiSpotStorage	UPDATE_COMPLETE	2026-12-20T19:42:19.678000+00:00
+--- volumes
+<vol-id>	available	1700	us-east-1b	2000
+--- instances
+[... local Git output omitted ...]

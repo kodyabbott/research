@@ -1,0 +1,14 @@
+# Wait up to four minutes for the server port to open
+# Captured from the session transcript, tool output index 118. Call issued 2026-12-21T00:58:44.904Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+for i in $(seq 1 50); do if curl -s -m 4 http://127.0.0.1:8000/v1/models 2>/dev/null | grep -q kimi-k31-obliterated; then echo "READY via tunnel $(date -u +%FT%TZ)"; break; fi; sleep 5; done; date -u +%FT%TZ; curl -s -m 5 -o /dev/null -w "8000 http %{http_code}\n" http://127.0.0.1:8000/v1/models || true; curl -s -m 5 -o /dev/null -w "8001 http %{http_code}\n" http://127.0.0.1:8001/v1/models || true
+
+## Output
+
+READY via tunnel 2026-12-21T01:01:04Z
+2026-12-21T01:01:04Z
+8000 http 200
+8001 http 200

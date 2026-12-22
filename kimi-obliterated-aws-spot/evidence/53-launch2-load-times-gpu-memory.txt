@@ -1,0 +1,29 @@
+# Collect weight load time, container start time and GPU memory use
+# Captured from the session transcript, tool output index 123. Call issued 2026-12-21T01:01:55.206Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+IP=$(cat <scratch>/node-ip); ssh -i <ssh-key> -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'sudo docker logs kimi 2>&1 | grep -E "Application startup complete|Loading weights took|Model loading took|12/12" | cut -c1-200; sudo docker inspect kimi --format "container started {{.State.StartedAt}}"; cat /sys/block/nvme9n1/stat | awk "{printf \"ebs read GiB total: %.0f\n\", \$3*512/2^30}"; nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader | sort | uniq -c; sudo docker inspect kimi --format "{{json .Args}}" | grep -o "log-requests" || echo "no log-requests flag"'; export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; aws ec2 describe-spot-price-history --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --availability-zone us-east-1b --max-items 1 --query 'SpotPriceHistory[0].[SpotPrice,Timestamp]' --output text | head -1; aws ec2 describe-volumes --volume-ids <vol-id> --query 'Volumes[0].[State,Attachments[0].State]' --output text
+
+## Output
+
+Loading fastsafetensors checkpoint shards: 100% Completed | 12/12 [18:38<00:00, 80.89s/it]
+Loading fastsafetensors checkpoint shards: 100% Completed | 12/12 [18:38<00:00, 93.20s/it]
+(Worker_TP0 pid=1485) INFO 12-21 00:58:11 [default_loader.py:506] Loading weights took 1118.38 seconds
+(Worker_TP0 pid=1485) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.699115 seconds
+(Worker_TP7 pid=1499) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.967505 seconds
+(Worker_TP4 pid=1493) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.963536 seconds
+(Worker_TP5 pid=1495) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.973971 seconds
+(Worker_TP1 pid=1487) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.979842 seconds
+(Worker_TP6 pid=1497) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.984564 seconds
+(Worker_TP2 pid=1489) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.988151 seconds
+(Worker_TP3 pid=1491) INFO 12-21 00:58:17 [model_runner.py:430] Model loading took 193.44 GiB memory and 1142.992554 seconds
+INFO:     Application startup complete.
+container started 2026-12-21T00:37:57.120141399Z
+ebs read GiB total: 1466
+      7 NVIDIA B300 SXM6 AC, 257480 MiB, 275040 MiB
+      1 NVIDIA B300 SXM6 AC, 257608 MiB, 275040 MiB
+no log-requests flag
+71.334200	2026-12-20T21:00:00+00:00
+in-use	attached

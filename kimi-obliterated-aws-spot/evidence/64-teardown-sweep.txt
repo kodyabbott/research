@@ -1,0 +1,24 @@
+# Sweep the account for any leftover Kimi resources
+# Captured from the session transcript, tool output index 148. Call issued 2026-12-21T02:46:46.878Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; date -u +%FT%TZ; echo "stacks: $(aws cloudformation list-stacks --query "StackSummaries[?starts_with(StackName,'KimiSpot') && StackStatus!='DELETE_COMPLETE'].[StackName,StackStatus]" --output text | wc -l | tr -d ' ')"; echo "instances (live): $(aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'length(Reservations[].Instances[])')"; echo "volumes: $(aws ec2 describe-volumes --query 'length(Volumes)')"; echo "snapshots owned: $(aws ec2 describe-snapshots --owner-ids self --query 'length(Snapshots)')"; echo "kimi buckets: $(aws s3api list-buckets --query "length(Buckets[?contains(Name,'kimispot')])")"; echo "vpcs: $(aws ec2 describe-vpcs --query 'length(Vpcs)')"; echo "asgs: $(aws autoscaling describe-auto-scaling-groups --query 'length(AutoScalingGroups)')"; echo "launch templates: $(aws ec2 describe-launch-templates --query 'length(LaunchTemplates)')"; echo "key pairs: $(aws ec2 describe-key-pairs --query 'length(KeyPairs)')"; echo "open spot requests: $(aws ec2 describe-spot-instance-requests --filters Name=state,Values=open,active --query 'length(SpotInstanceRequests)')"; echo "kimi roles: $(aws iam list-roles --query "length(Roles[?contains(RoleName,'KimiSpot')])")"; echo "kimi log groups: $(aws logs describe-log-groups --query "length(logGroups[?contains(logGroupName,'KimiSpot')])")"; echo "elastic IPs: $(aws ec2 describe-addresses --query 'length(Addresses)')"
+
+## Output
+
+2026-12-21T02:46:46Z
+stacks: 0
+instances (live): 0
+volumes: 0
+snapshots owned: 0
+kimi buckets: 0
+vpcs: 0
+asgs: 0
+launch templates: 0
+key pairs: 0
+open spot requests: 0
+kimi roles: 0
+kimi log groups: 1
+elastic IPs: 0

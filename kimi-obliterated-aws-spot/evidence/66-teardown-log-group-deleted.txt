@@ -1,0 +1,15 @@
+# Delete the leftover log group, record the teardown in the notes, and commit
+# Captured from the session transcript, tool output index 150. Call issued 2026-12-21T02:47:13.283Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; aws logs delete-log-group --log-group-name /aws/lambda/KimiSpotStorage-CustomS3AutoDeleteObjectsCustomRes-<suffix> && echo deleted; echo "kimi log groups: $(aws logs describe-log-groups --query "length(logGroups[?contains(logGroupName,'KimiSpot')])")"; echo "kimi lambdas: $(aws lambda list-functions --query "length(Functions[?contains(FunctionName,'KimiSpot')])")"
+[... notes edit and Git commands omitted ...]
+
+## Output
+
+deleted
+kimi log groups: 0
+kimi lambdas: 0
+[... local commit omitted ...]

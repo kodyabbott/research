@@ -1,0 +1,21 @@
+# Check estimated charges, running time and spot price history
+# Captured from the session transcript, tool output index 133. Call issued 2026-12-21T01:59:48.497Z UTC.
+# Redactions use <...>. Omissions are marked in place. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; date -u +%FT%TZ; echo '--- node'; aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=pending,running --query 'Reservations[].Instances[].[State.Name,LaunchTime]' --output text; echo '--- spot price 1b, last 12h'; aws ec2 describe-spot-price-history --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --availability-zone us-east-1b --start-time $(date -u -v-12H +%FT%TZ) --query 'SpotPriceHistory[].[SpotPrice,Timestamp]' --output text | sort -k2; echo '--- cost explorer, daily by service (unblended USD)'; aws ce get-cost-and-usage --time-period Start=2026-12-19,End=2026-12-22 --granularity DAILY --metrics UnblendedCost --group-by Type=DIMENSION,Key=SERVICE --query 'ResultsByTime[].[TimePeriod.Start,Estimated,Groups[?to_number(Metrics.UnblendedCost.Amount)>`0.005`].[Keys[0],Metrics.UnblendedCost.Amount]]' --output json | python3 -c 'import json,sys
+for day,est,g in json.load(sys.stdin):
+    print(day,"estimated" if est else "final", "total", round(sum(float(a) for _,a in g),2)); [print("   ",k,round(float(a),2)) for k,a in g]'
+
+## Output
+
+2026-12-21T01:59:48Z
+--- node
+running	2026-12-21T00:30:55+00:00
+--- spot price 1b, last 12h
+70.641500	2026-12-20T10:00:00+00:00
+71.170100	2026-12-20T14:00:00+00:00
+71.334200	2026-12-20T21:00:00+00:00
+--- cost explorer, daily by service (unblended USD)
+[... daily totals and service lines removed for privacy. No EC2 line appeared above the query threshold. ...]

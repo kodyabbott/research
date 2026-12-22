@@ -1,0 +1,16 @@
+# Keep waiting for the terminated state and re-check for anything still running
+# Captured from the session transcript, tool output index 138. Call issued 2026-12-21T02:13:48.150Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; for i in $(seq 1 32); do S=$(aws ec2 describe-instances --instance-ids <instance-id> --query 'Reservations[0].Instances[0].State.Name' --output text); [ "$S" = terminated ] && break; sleep 15; done; echo "$S at $(date -u +%FT%TZ)"; aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'length(Reservations[].Instances[])'; aws ec2 describe-spot-instance-requests --query 'SpotInstanceRequests[].[State,Status.Code]' --output text; aws autoscaling describe-auto-scaling-groups --query 'AutoScalingGroups[].[DesiredCapacity,length(Instances)]' --output text; aws autoscaling describe-scaling-activities --auto-scaling-group-name KimiSpotCompute-GroupASG3C6DFE3B-<suffix> --max-items 1 --query 'Activities[].[StatusCode,StartTime,EndTime]' --output text
+
+## Output
+
+terminated at 2026-12-21T02:13:48Z
+0
+active	fulfilled
+0	0
+Successful	2026-12-21T02:03:55.687000+00:00	2026-12-21T02:13:40+00:00
+None

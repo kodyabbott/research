@@ -1,0 +1,70 @@
+# Preview the deploy and confirm the storage stack is unchanged
+# Captured from the session transcript, tool output index 99. Call issued 2026-12-21T00:27:34.235Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <repo-root>/kimi-obliterated-aws-spot/infra && export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1; IP=$(curl -s -m 10 https://checkip.amazonaws.com); npx cdk diff --all -c sshCidr=$IP/32 -c desired=1 2>&1 | sed -E "s/[0-9]{12}/<acct>/g; s/$IP/<my-ip>/g" | grep -vE '^\s*$' | head -60
+
+## Output
+
+Unknown option(s): --all. These will be ignored. Run 'cdk --help' to see available options.
+AI agent detected
+WARNING No cross-stack-reference strength configured, defaulting to "strong". We recommend you set feature flag "@aws-cdk/core:defaultCrossStackReferences" to "both", then deploy everywhere, then set it to "weak". Alternatively, set it to "strong" explicitly to lock in the current producer-protecting behavior. (See: https://github.com/aws/aws-cdk/blob/main/packages/aws-cdk-lib/README.md#reference-strength) (Construct Annotations)
+   KimiSpotCompute
+   Acknowledge with 'Annotation::@aws-cdk/core:crossStackReferencesDefaultStrong'
+lib/compute-stack.ts:106:17
+WARNING desiredCapacity has been configured. Be aware this will reset the size of your AutoScalingGroup on every deployment. See https://github.com/aws/aws-cdk/issues/5215 (Construct Annotations)
+   KimiSpotCompute/Group
+   Acknowledge with 'Annotation::@aws-cdk/aws-autoscaling:desiredCapacitySet'
+start: Building KimiSpotStorage Template
+success: Built KimiSpotStorage Template
+start: Publishing KimiSpotStorage Template (<acct>-us-east-1-<asset-id>)
+success: Published KimiSpotStorage Template (<acct>-us-east-1-<asset-id>)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+Stack KimiSpotStorage (aws://<acct>/us-east-1)
+There were no differences
+start: Building KimiSpotCompute Template
+success: Built KimiSpotCompute Template
+start: Publishing KimiSpotCompute Template (<acct>-us-east-1-<asset-id>)
+success: Published KimiSpotCompute Template (<acct>-us-east-1-<asset-id>)
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+Stack KimiSpotCompute (aws://<acct>/us-east-1)
+IAM Statement Changes
+┌───┬────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┬────────┬────────────────────────────┬───────────────────────────┬──────────────────────────────────────────┬────────────────────────────────────────┐
+│   │ Resource                                                                                                                           │ Effect │ Action                     │ Principal                 │ Condition                                │ Defined in                             │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ ${NodeRole.Arn}                                                                                                                    │ Allow  │ sts:AssumeRole             │ Service:ec2.amazonaws.com │                                          │ KimiSpotCompute/NodeRole               │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ *                                                                                                                                  │ Allow  │ ec2:DescribeVolumes        │ AWS:${NodeRole}           │                                          │ KimiSpotCompute/NodeRole/DefaultPolicy │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ arn:aws:ec2:us-east-1:<acct>:instance/*                                                                                      │ Allow  │ ec2:AttachVolume           │ AWS:${NodeRole}           │ "StringEquals": {                        │ KimiSpotCompute/NodeRole/DefaultPolicy │
+│   │                                                                                                                                    │        │ ec2:DetachVolume           │                           │   "aws:ResourceTag/Project": "kimi-spot" │                                        │
+│   │                                                                                                                                    │        │                            │                           │ }                                        │                                        │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ arn:aws:ec2:us-east-1:<acct>:volume/{"Fn::ImportValue":"KimiSpotStorage:ExportsOutputFnGetAttWeightsVolumeVolumeId63D6AC5E"} │ Allow  │ ec2:AttachVolume           │ AWS:${NodeRole}           │                                          │ KimiSpotCompute/NodeRole/DefaultPolicy │
+│   │                                                                                                                                    │        │ ec2:DetachVolume           │                           │                                          │                                        │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ {"Fn::ImportValue":"KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}                                              │ Allow  │ s3:GetBucket*              │ AWS:${NodeRole}           │                                          │ KimiSpotCompute/NodeRole/DefaultPolicy │
+│   │ {"Fn::ImportValue":"KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}/boot/*                                       │        │ s3:GetObject*              │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:List*                   │                           │                                          │                                        │
+├───┼────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┼────────┼────────────────────────────┼───────────────────────────┼──────────────────────────────────────────┼────────────────────────────────────────┤
+│ + │ {"Fn::ImportValue":"KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}                                              │ Allow  │ s3:Abort*                  │ AWS:${NodeRole}           │                                          │ KimiSpotCompute/NodeRole/DefaultPolicy │
+│   │ {"Fn::ImportValue":"KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"}/weights/*                                    │        │ s3:DeleteObject*           │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:GetBucket*              │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:GetObject*              │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:List*                   │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:PutObject               │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:PutObjectLegalHold      │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:PutObjectRetention      │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:PutObjectTagging        │                           │                                          │                                        │
+│   │                                                                                                                                    │        │ s3:PutObjectVersionTagging │                           │                                          │                                        │
+└───┴────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────┴────────┴────────────────────────────┴───────────────────────────┴──────────────────────────────────────────┴────────────────────────────────────────┘
+Security Group Changes
+┌───┬────────────────┬─────┬────────────┬─────────────────┬─────────────────────┐
+│   │ Group          │ Dir │ Protocol   │ Peer            │ Defined in          │
+├───┼────────────────┼─────┼────────────┼─────────────────┼─────────────────────┤
+│ + │ ${Ssh.GroupId} │ In  │ TCP 22     │ <my-ip>/32 │ KimiSpotCompute/Ssh │
+│ + │ ${Ssh.GroupId} │ Out │ Everything │ Everyone (IPv4) │ KimiSpotCompute/Ssh │
+└───┴────────────────┴─────┴────────────┴─────────────────┴─────────────────────┘
+(NOTE: There may be security-related changes not in this list. See https://github.com/aws/aws-cdk/issues/1299)

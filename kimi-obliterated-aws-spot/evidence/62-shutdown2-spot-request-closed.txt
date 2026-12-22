@@ -1,0 +1,12 @@
+# Watch the spot request for up to three minutes until it closes
+# Captured from the session transcript, tool output index 142. Call issued 2026-12-21T02:15:01.287Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; for i in 1 2 3 4 5 6; do sleep 30; R=$(aws ec2 describe-spot-instance-requests --query 'SpotInstanceRequests[].[Type,State,Status.Code]' --output text); echo "$(date -u +%T)Z $R"; echo "$R" | grep -q active || break; done; aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'length(Reservations[].Instances[])'
+
+## Output
+
+02:15:31Z one-time	closed	instance-terminated-by-user
+0

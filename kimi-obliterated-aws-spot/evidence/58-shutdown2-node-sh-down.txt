@@ -1,0 +1,18 @@
+# Scale the group to zero so the node terminates, then check its state
+# Captured from the session transcript, tool output index 135. Call issued 2026-12-21T02:03:44.060Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; echo "down requested $(date -u +%FT%TZ)"; ./node.sh down; sleep 20; ./node.sh status; aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot --query 'Reservations[].Instances[].[InstanceId,State.Name,LaunchTime,StateTransitionReason]' --output text; aws autoscaling describe-scaling-activities --auto-scaling-group-name KimiSpotCompute-GroupASG3C6DFE3B-<suffix> --max-items 2 --query 'Activities[].[StatusCode,StartTime,Description]' --output text
+
+## Output
+
+down requested 2026-12-21T02:03:44Z
+scaling to 0; the node will terminate
+group: desired=0 instances=1
+node: shutting-down	p6-b300.48xlarge	us-east-1b	2026-12-21T00:30:55+00:00
+last spot price (USD/hr, time): 71.334200	2026-12-20T21:00:00+00:00
+<instance-id>	shutting-down	2026-12-21T00:30:55+00:00	User initiated (2026-12-21 02:03:56 GMT)
+InProgress	2026-12-21T02:03:55.687000+00:00	Terminating EC2 instance: <instance-id>
+Successful	2026-12-21T00:30:55.525000+00:00	Launching a new EC2 instance: <instance-id>

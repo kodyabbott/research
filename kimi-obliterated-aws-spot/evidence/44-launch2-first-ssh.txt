@@ -1,0 +1,31 @@
+# Wait for SSH and read the node's boot log
+# Captured from the session transcript, tool output index 104. Call issued 2026-12-21T00:31:07.789Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; for i in $(seq 1 30); do IP=$(aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=running --query 'Reservations[].Instances[].PublicIpAddress' --output text); [ -n "$IP" ] && ssh -i <ssh-key> -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'date -u +%FT%TZ; echo --- boot log; sudo cat /var/log/kimi-boot.log 2>/dev/null; echo --- cloud-init tail; sudo tail -5 /var/log/cloud-init-output.log; echo --- docker; sudo docker ps -a --format "{{.Names}} {{.Status}}" 2>&1; lsblk -dn -o NAME,SIZE,MODEL | head -12' 2>/dev/null && break; sleep 10; done
+
+## Output
+
+2026-12-21T00:32:30Z
+--- boot log
+--- cloud-init tail
+|                 |
+|                 |
+|                 |
++----[SHA256]-----+
+Cloud-init v. 26.2-0ubuntu1~24.04.3 running 'modules:config' at Mon, 21 Dec 2026 00:32:23 +0000. Up 48.27 seconds.
+--- docker
+loop0   28.4M
+loop1     74M
+loop2   32.5M
+nvme0n1  200G Amazon Elastic Block Store
+nvme1n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme4n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme2n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme8n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme3n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme5n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme7n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme6n1  3.5T Amazon EC2 NVMe Instance Storage

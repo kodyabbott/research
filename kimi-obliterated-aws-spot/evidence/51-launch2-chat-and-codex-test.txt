@@ -1,0 +1,25 @@
+# Run a chat speed test and the Codex tool-call smoke test through the tunnel
+# Captured from the session transcript, tool output index 120. Call issued 2026-12-21T01:01:12.623Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+S=<scratch>/codex-test; ls $S 2>/dev/null | head; [ -f $S/words.txt ] || { mkdir -p $S && printf 'alpha\nbeta\ngamma\n' > $S/words.txt; }; echo '--- chat'; curl -s -m 60 http://127.0.0.1:8000/v1/chat/completions -H 'content-type: application/json' -d '{"model":"kimi-k31-obliterated","messages":[{"role":"user","content":"Explain in about 150 words what a spot instance is."}],"max_tokens":400}' -w '\nTIME %{time_total}\n' | python3 -c 'import sys,json; raw=sys.stdin.read(); body,t=raw.rsplit("\nTIME ",1); d=json.loads(body); u=d["usage"]; print("completion_tokens",u["completion_tokens"],"seconds",t.strip(),"tok/s",round(u["completion_tokens"]/float(t),1)); print(d["choices"][0]["message"]["content"][:160])'; echo '--- codex'; cd $S && codex --version && time codex exec -p kimi --skip-git-repo-check --sandbox read-only -c 'approval_policy="never"' "Run wc -l words.txt and tell me only the number of lines." 2>&1 | tail -25
+
+## Output
+
+words.txt
+--- chat
+completion_tokens 400 seconds 4.049482 tok/s 98.8
+A spot instance is a cloud virtual machine that uses a provider’s spare computing capacity, usually offered at a substantial discount compared with on-demand in
+--- codex
+codex-cli 0.179.0
+[... 20 lines removed: Codex echoed part of a personal instruction file it had just read ...]
+codex
+3
+tokens used
+25,999
+3
+codex exec -p kimi --skip-git-repo-check --sandbox read-only -c   2>&1  0.50s user 0.33s system 9% cpu 9.123 total
+tail -25  0.00s user 0.00s system 0% cpu 9.122 total
+Shell cwd was reset to <repo-root>

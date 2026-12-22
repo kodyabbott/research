@@ -1,0 +1,17 @@
+# Destroy both Kimi stacks, including the bucket and the weights volume
+# Captured from the session transcript, tool output index 146. Call issued 2026-12-21T02:45:24.711Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <repo-root>/kimi-obliterated-aws-spot/infra && export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'length(Reservations[].Instances[])'; IP=$(curl -s -m 10 https://checkip.amazonaws.com); echo "destroy start $(date -u +%FT%TZ)"; npx cdk destroy --all -c sshCidr=$IP/32 --force 2>&1 | sed -E "s/[0-9]{12}/<acct>/g; s/$IP/<my-ip>/g" | grep -E '✅|❌|rror|fail|destroy' | grep -v DELETE_IN_PROGRESS | tail -20; echo "destroy end $(date -u +%FT%TZ)"
+
+## Output
+
+0
+destroy start 2026-12-21T02:45:25Z
+KimiSpotCompute: destroying... [1/2]
+✅  KimiSpotCompute: destroyed
+KimiSpotStorage: destroying... [2/2]
+✅  KimiSpotStorage: destroyed
+destroy end 2026-12-21T02:46:38Z

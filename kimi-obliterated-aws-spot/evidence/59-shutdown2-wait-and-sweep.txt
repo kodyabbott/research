@@ -1,0 +1,19 @@
+# Wait for the node to reach terminated and sweep the region for anything left running
+# Captured from the session transcript, tool output index 137. Call issued 2026-12-21T02:04:15.728Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; for i in $(seq 1 36); do S=$(aws ec2 describe-instances --instance-ids <instance-id> --query 'Reservations[0].Instances[0].State.Name' --output text); [ "$S" = terminated ] && break; sleep 15; done; echo "$S at $(date -u +%FT%TZ)"; echo '--- sweep'; aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,stopping,stopped,shutting-down --query 'length(Reservations[].Instances[])'; aws ec2 describe-spot-instance-requests --filters Name=state,Values=open,active --query 'length(SpotInstanceRequests)'; aws autoscaling describe-auto-scaling-groups --query 'AutoScalingGroups[].[MinSize,MaxSize,DesiredCapacity,length(Instances)]' --output text; aws ec2 describe-volumes --query 'Volumes[].[Size,State,VolumeType]' --output text; aws cloudformation list-stacks --query "StackSummaries[?starts_with(StackName,'KimiSpot') && StackStatus!='DELETE_COMPLETE'].[StackName,StackStatus]" --output text; pgrep -fl 'ssh -N.*kimi_spot' >/dev/null && echo "tunnel still running" || echo "no tunnel process"
+
+## Output
+
+shutting-down at 2026-12-21T02:13:37Z
+--- sweep
+1
+1
+0	1	0	1
+1700	available	gp3
+KimiSpotCompute	CREATE_COMPLETE
+KimiSpotStorage	UPDATE_COMPLETE
+no tunnel process

@@ -1,0 +1,18 @@
+# Confirm the provider and model of the interactive Codex session and re-check the tunnel
+# Captured from the session transcript, tool output index 129. Call issued 2026-12-21T01:04:18.470Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+cd <session-dir> && grep -o '"model":"[^"]*"' ./2026/12/20/rollout-2026-12-20T18-02-19-*.jsonl | sort | uniq -c; grep -o '"model_provider[a-z_]*":"[^"]*"' ./2026/12/20/rollout-2026-12-20T18-02-19-*.jsonl | sort | uniq -c
+[... notes edits and Git commands omitted ...]
+pgrep -f 'ssh -N.*kimi_spot' >/dev/null && echo "tunnel up"; curl -s -m 5 -o /dev/null -w "8001 http %{http_code}\n" http://127.0.0.1:8001/v1/models
+
+## Output
+
+   9 "model":"kimi-k31-obliterated"
+   1 "model_provider":"kimi"
+   1 "model_provider_id":"kimi"
+[... local commits omitted ...]
+tunnel up
+8001 http 200

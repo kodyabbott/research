@@ -1,0 +1,33 @@
+# Read the wait result and check the server directly on the node
+# Captured from the session transcript, tool output index 117. Call issued 2026-12-21T00:58:38.032Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cat <session-tmp>/tasks/<task-id>.output; echo ---; date -u +%FT%TZ; pgrep -fl 'ssh -N.*kimi_spot' | sed -E 's/@[0-9.]+/@<node>/' || echo "tunnel not running"; curl -s -m 5 -o /dev/null -w "8000 http %{http_code}\n" http://127.0.0.1:8000/v1/models; curl -s -m 5 -o /dev/null -w "8001 http %{http_code}\n" http://127.0.0.1:8001/v1/models; IP=$(cat <scratch>/node-ip); ssh -i <ssh-key> -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'date -u +%FT%TZ; sudo docker ps -a --format "{{.Names}} {{.Status}}"; sudo docker logs kimi 2>&1 | grep -vE "^\s*$" | tail -8 | cut -c1-220; curl -s -m 5 -o /dev/null -w "node 8000 http %{http_code}\n" http://127.0.0.1:8000/v1/models; curl -s -m 5 -o /dev/null -w "node 8001 http %{http_code}\n" http://127.0.0.1:8001/v1/models; systemctl is-active kimi-proxy'
+
+## Output
+
+2026-12-21T00:58:31Z
+8000 http 000
+8001 http 000
+
+[exited with code 52]
+---
+2026-12-21T00:58:38Z
+12646 ssh -N -i <ssh-key> -o StrictHostKeyChecking=accept-new -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -o ServerAliveCountMax=4 -L 127.0.0.1:8000:127.0.0.1:8000 -L 127.0.0.1:8001:127.0.0.1:8001 ubuntu@<node>
+8000 http 000
+8001 http 000
+2026-12-21T00:58:39Z
+kimi Up 20 minutes
+[2026-12-21 00:58:30.122] [info] TRT-LLM fused MoE cooperative launch SM allocation: 140 SMs used for MoE, 8 SMs reserved for overlapping kernels (total SMs: 148)
+[2026-12-21 00:58:30.150] [info] TRT-LLM fused MoE cooperative launch SM allocation: 140 SMs used for MoE, 8 SMs reserved for overlapping kernels (total SMs: 148)
+[2026-12-21 00:58:30.160] [info] TRT-LLM fused MoE cooperative launch SM allocation: 140 SMs used for MoE, 8 SMs reserved for overlapping kernels (total SMs: 148)
+[2026-12-21 00:58:30.169] [info] TRT-LLM fused MoE cooperative launch SM allocation: 140 SMs used for MoE, 8 SMs reserved for overlapping kernels (total SMs: 148)
+(Worker_TP0 pid=1485) INFO 12-21 00:58:30 [flashinfer_all_reduce.py:235] Initialized FlashInfer Allreduce norm fusion workspace with backend=mnnvl
+(Worker_TP0 pid=1485) INFO 12-21 00:58:39 [indexer.py:1021] DSA indexer decode path: use_flattening=False supports_varlen=True (next_n=1, use_fp4_cache=False)
+(Worker_TP0 pid=1485) INFO 12-21 00:58:39 [sparse_mla_attention.py:309] Sharding sparse MLA prefill steps of >= 1024 tokens across TP ranks by token (sparse_mla_shard_q).
+(Worker_TP0 pid=1485) INFO 12-21 00:58:39 [breakable_cudagraph.py:294] Breakable CUDA graph enabled
+node 8000 http 000
+node 8001 http 000
+active

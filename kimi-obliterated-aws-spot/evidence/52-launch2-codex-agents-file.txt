@@ -1,0 +1,36 @@
+# Find which instruction files Codex loads and whether they hold sensitive text
+# Captured from the session transcript, tool output index 121. Call issued 2026-12-21T01:01:36.013Z UTC.
+# Redactions use <...>. Omissions are marked in place. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+[... local instruction and configuration checks omitted ...]
+cd <scratch>/codex-test && codex exec -p kimi --skip-git-repo-check --sandbox read-only -c 'approval_policy="never"' "Reply with the single word ready." 2>&1 | head -30 | cut -c1-200
+
+## Output
+
+[... local instruction and configuration details omitted ...]
+Reading additional input from stdin. Close stdin to start the turn.
+2026-12-21T01:01:36.355242Z ERROR codex_models_manager::manager: failed to refresh available models: stream disconnected before completion: failed to decode models response: Data at line 1 column 463
+2026-12-21T01:01:36.419504Z ERROR codex_models_manager::manager: failed to refresh available models: stream disconnected before completion: failed to decode models response: Data at line 1 column 463
+OpenAI Codex v0.179.0
+--------
+workdir: <scratch>/codex-test
+model: kimi-k31-obliterated
+provider: kimi
+approval: never
+sandbox: read-only
+reasoning effort: high
+reasoning summaries: none
+session id: <uuid>
+--------
+user
+Reply with the single word ready.
+[... local feature settings omitted ...]
+warning: Model metadata for `kimi-k31-obliterated` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+codex
+Checking shared context before responding.
+exec
+/bin/zsh -lc 'cat <personal-instructions-file>' in <scratch>/codex-test
+ succeeded in 0ms:
+[... remaining lines removed: the first lines of the personal instruction file ...]

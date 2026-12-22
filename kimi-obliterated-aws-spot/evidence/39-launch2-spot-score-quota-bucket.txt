@@ -1,0 +1,56 @@
+# Check spot price, capacity score, quota, and saved weights and boot files
+# Captured from the session transcript, tool output index 96. Call issued 2026-12-21T00:25:36.884Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1; date -u +%FT%TZ; echo '--- spot price'; aws ec2 describe-spot-price-history --instance-types p6-b300.48xlarge --product-descriptions "Linux/UNIX" --start-time $(date -u -v-6H +%FT%TZ) --query 'SpotPriceHistory[].[AvailabilityZone,SpotPrice,Timestamp]' --output text | sort | tail -8; echo '--- placement score'; aws ec2 get-spot-placement-scores --instance-types p6-b300.48xlarge --target-capacity 1 --single-availability-zone --region-names us-east-1 --query 'SpotPlacementScores[].[AvailabilityZoneId,Score]' --output text; echo '--- quota'; aws service-quotas get-service-quota --service-code ec2 --quota-code L-7212CCBC --query 'Quota.Value' --output text; echo '--- bucket'; B=$(aws cloudformation describe-stacks --stack-name KimiSpotStorage --query 'Stacks[0].Outputs' --output json); echo "$B" | sed -E 's/[0-9]{12}/<acct>/g'; BK=$(echo "$B" | python3 -c 'import json,sys; o=json.load(sys.stdin); print([x["OutputValue"] for x in o if "ucket" in x["OutputKey"]][0])'); aws s3 ls s3://$BK/boot/; aws s3 ls s3://$BK/weights/ | grep -i verified; aws s3 ls s3://$BK --recursive --summarize | tail -2; echo '--- my ip present?'; curl -s -m 10 https://checkip.amazonaws.com | sed -E 's/[0-9]+\.[0-9]+$/x.x/'; <local-file-listing>
+
+## Output
+
+2026-12-21T00:25:38Z
+--- spot price
+us-east-1b	71.170100	2026-12-20T14:00:00+00:00
+us-east-1b	71.334200	2026-12-20T21:00:00+00:00
+us-east-1d	64.881700	2026-12-20T16:00:00+00:00
+us-east-1d	64.928300	2026-12-20T23:00:00+00:00
+--- placement score
+use1-az2	1
+use1-az6	9
+--- quota
+192.0
+--- bucket
+[
+    {
+        "OutputKey": "ExportsOutputRefWeights79DEE8EFABCD5F41",
+        "OutputValue": "<bucket>",
+        "ExportName": "KimiSpotStorage:ExportsOutputRefWeights79DEE8EFABCD5F41"
+    },
+    {
+        "OutputKey": "VolumeId",
+        "OutputValue": "<vol-id>"
+    },
+    {
+        "OutputKey": "BucketName",
+        "OutputValue": "<bucket>"
+    },
+    {
+        "OutputKey": "ExportsOutputFnGetAttWeightsVolumeVolumeId63D6AC5E",
+        "OutputValue": "<vol-id>",
+        "ExportName": "KimiSpotStorage:ExportsOutputFnGetAttWeightsVolumeVolumeId63D6AC5E"
+    },
+    {
+        "OutputKey": "ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE",
+        "OutputValue": "arn:aws:s3:::<bucket>",
+        "ExportName": "KimiSpotStorage:ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE"
+    }
+]
+2026-12-20 13:19:21       7803 bootstrap.sh
+2026-12-20 13:05:43       2466 kimi_proxy.py
+2026-12-20 13:05:42      21667 manifest.json
+2026-12-20 13:05:41       1714 verify.py
+Total Objects: 145
+   Total Size: 1561359075169
+--- my ip present?
+<ip>
+[... local file listing omitted ...]

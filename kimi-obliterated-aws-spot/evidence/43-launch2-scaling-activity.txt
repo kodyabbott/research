@@ -1,0 +1,14 @@
+# Check the scaling activity, the node, and its boot log
+# Captured from the session transcript, tool output index 103. Call issued 2026-12-21T00:31:00.677Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1 AWS_PAGER=""; date -u +%FT%TZ; aws autoscaling describe-scaling-activities --auto-scaling-group-name KimiSpotCompute-GroupASG3C6DFE3B-<suffix> --max-items 3 --query 'Activities[].[StatusCode,StartTime,Description,StatusMessage]' --output text | sed -E 's/[0-9]{12}/<acct>/g'; aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=pending,running --query 'Reservations[].Instances[].[InstanceId,State.Name,InstanceType,Placement.AvailabilityZone,LaunchTime,InstanceLifecycle]' --output text; IP=$(aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=running --query 'Reservations[].Instances[].PublicIpAddress' --output text); [ -n "$IP" ] && for i in $(seq 1 20); do ssh -i <ssh-key> -o StrictHostKeyChecking=accept-new -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'date -u +%FT%TZ; echo --- boot log; sudo cat /var/log/kimi-boot.log 2>/dev/null; echo --- cloud-init tail; sudo tail -5 /var/log/cloud-init-output.log' 2>/dev/null && break; sleep 10; done
+
+## Output
+
+Exit code 1
+2026-12-21T00:31:00Z
+PreInService	2026-12-21T00:30:55.525000+00:00	Launching a new EC2 instance: <instance-id>	None
+<instance-id>	pending	p6-b300.48xlarge	us-east-1b	2026-12-21T00:30:55+00:00	spot

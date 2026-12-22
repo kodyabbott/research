@@ -1,0 +1,34 @@
+# Deploy the compute stack with one spot node
+# Captured from the session transcript, tool output index 101. Call issued 2026-12-21T00:27:58.025Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_REGION=us-east-1; IP=$(curl -s -m 10 https://checkip.amazonaws.com); echo "deploy start $(date -u +%FT%TZ)"; npx cdk deploy KimiSpotCompute -c sshCidr=$IP/32 -c desired=1 --require-approval never 2>&1 | sed -E "s/[0-9]{12}/<acct>/g; s/$IP/<my-ip>/g" | grep -E 'KimiSpot|✅|❌|rror|fail|Deployment time|Total time' | grep -vE 'CREATE_IN_PROGRESS' | tail -40; echo "deploy end $(date -u +%FT%TZ)"
+
+## Output
+
+deploy start 2026-12-21T00:27:58Z
+Including dependency stacks: KimiSpotStorage
+   KimiSpotCompute
+   KimiSpotCompute/Group
+KimiSpotStorage
+KimiSpotStorage: deploying... [1/2]
+✅  KimiSpotStorage (no changes)
+✨  Deployment time: 0s
+KimiSpotStorage.BucketName = <bucket>
+KimiSpotStorage.ExportsOutputFnGetAttWeights79DEE8EFArn34D27ADE = arn:aws:s3:::<bucket>
+KimiSpotStorage.ExportsOutputFnGetAttWeightsVolumeVolumeId63D6AC5E = <vol-id>
+KimiSpotStorage.ExportsOutputRefWeights79DEE8EFABCD5F41 = <bucket>
+KimiSpotStorage.VolumeId = <vol-id>
+arn:aws:cloudformation:us-east-1:<acct>:stack/KimiSpotStorage/<uuid>
+KimiSpotCompute
+KimiSpotCompute: creating CloudFormation changeset...
+KimiSpotCompute: deploying... [2/2]
+✅  KimiSpotCompute
+✨  Deployment time: 164.93s
+KimiSpotCompute.GroupName = KimiSpotCompute-GroupASG3C6DFE3B-<suffix>
+KimiSpotCompute.NodeRoleName = KimiSpotCompute-NodeRoleB5643E21-<suffix>
+arn:aws:cloudformation:us-east-1:<acct>:stack/KimiSpotCompute/<uuid>
+✨  Total time: 175.42s
+deploy end 2026-12-21T00:30:54Z

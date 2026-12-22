@@ -1,0 +1,52 @@
+# Parse the three Codex session logs for the commands each one ran
+# Captured from the session transcript, tool output index 128. Call issued 2026-12-21T01:04:07.366Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <session-dir> && find . -name '*.jsonl' -newermt '2026-12-20 17:55:00' | sort | while read -r f; do echo "== $(basename "$f" | cut -c9-27)  $(wc -c < "$f") bytes"; python3 - "$f" <<'EOF'
+import sys,json
+types={}; cmds=[]; meta=None
+for line in open(sys.argv[1]):
+    try: d=json.loads(line)
+    except: continue
+    p=d.get('payload',d) if isinstance(d.get('payload'),dict) else d
+    t=p.get('type'); types[t]=types.get(t,0)+1
+    if d.get('type')=='session_meta': meta={k:p.get(k) for k in ('originator','source','cwd')}
+    if t in ('function_call','local_shell_call','custom_tool_call'):
+        cmds.append(str(p.get('arguments') or p.get('input') or p.get('action'))[:220])
+    if t=='message' and p.get('role')=='user':
+        for c in p.get('content',[]):
+            tx=c.get('text','')
+            if tx and not tx.startswith('<'): print('  user:',tx[:90].replace('\n',' '))
+print('  meta:',meta); print('  types:',types)
+for c in cmds: print('  call:',c)
+EOF
+done
+
+## Output
+
+== 2026-12-20T18-01-17     55578 bytes
+  user: <local-instructions>
+  user: Run wc -l words.txt and tell me only the number of lines.
+  meta: {'originator': 'codex_exec', 'source': 'exec', 'cwd': '<scratch>/codex-test'}
+  types: {None: 6, 'task_started': 1, 'message': 4, 'thread_settings_applied': 1, 'item_completed': 6, 'reasoning': 2, 'function_call': 2, 'function_call_output': 2, 'token_count': 2, 'task_complete': 1}
+  call: {"cmd": "wc -l words.txt", "workdir": "<scratch>/codex-test", "yield_time_ms": 10000}
+  call: {"cmd": "cat <personal-instructions-file>", "workdir": "<scratch>/codex-test", "yield_time_ms": 10000, "max_output_tokens": 20000}
+== 2026-12-20T18-01-36     76854 bytes
+  user: <local-instructions>
+  user: Reply with the single word ready.
+  meta: {'originator': 'codex_exec', 'source': 'exec', 'cwd': '<scratch>/codex-test'}
+  types: {None: 5, 'task_started': 1, 'message': 5, 'thread_settings_applied': 1, 'item_completed': 6, 'reasoning': 2, 'function_call': 2, 'function_call_output': 2, 'token_count': 2, 'turn_aborted': 1}
+  call: {"cmd": "cat <personal-instructions-file>", "yield_time_ms": 10000, "max_output_tokens": 20000}
+  call: {"cmd": "cat <imported-file-1>", "yield_time_ms": 10000, "max_output_tokens": 20000}
+== 2026-12-20T18-02-19    113589 bytes
+  user: <local-instructions>
+  user: <interactive-prompt>
+  meta: {'originator': 'codex-tui', 'source': 'cli', 'cwd': '<home>'}
+  types: {None: 7, 'task_started': 1, 'message': 5, 'thread_settings_applied': 1, 'item_completed': 10, 'reasoning': 3, 'function_call': 4, 'function_call_output': 4, 'token_count': 3, 'task_complete': 1}
+  call: {"cmd": "cat <personal-instructions-file>", "workdir": "<home>", "yield_time_ms": 10000, "max_output_tokens": 12000}
+  call: {"cmd": "cat <imported-file-1>", "workdir": "<home>", "yield_time_ms": 10000, "max_output_tokens": 12000}
+  call: {"cmd": "cat <imported-file-2>", "workdir": "<home>", "yield_time_ms": 10000, "max_output_tokens": 12000}
+  call: {"cmd": "cat <imported-file-3>", "workdir": "<home>", "yield_time_ms": 10000, "max_output_tokens": 12000}
+Shell cwd was reset to <repo-root>

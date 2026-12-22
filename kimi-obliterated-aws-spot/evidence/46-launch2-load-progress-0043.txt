@@ -1,0 +1,29 @@
+# Wait up to nine minutes for the model server and show load progress
+# Captured from the session transcript, tool output index 106. Call issued 2026-12-21T00:34:09.346Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+IP=$(cat <scratch>/node-ip); ssh -i <ssh-key> -o ConnectTimeout=8 -o BatchMode=yes -o ServerAliveInterval=30 ubuntu@$IP 'for i in $(seq 1 54); do if curl -s -m 5 http://127.0.0.1:8000/v1/models | grep -q kimi-k31-obliterated; then echo "READY $(date -u +%FT%TZ)"; break; fi; sleep 10; done; date -u +%FT%TZ; echo --- boot log tail; sudo grep -E "^\[" /var/log/kimi-boot.log; echo --- docker; sudo docker ps -a --format "{{.Names}} {{.Status}}"; sudo docker logs kimi 2>&1 | grep -vE "^\s*$" | tail -6 | cut -c1-220; echo --- io; cat /sys/block/nvme9n1/stat | awk "{printf \"ebs read GiB so far: %.0f\n\", \$3*512/2^30}"; free -g | sed -n 2p'
+
+## Output
+
+2026-12-21T00:43:10Z
+--- boot log tail
+[00:32:43Z] disks: the AMI already mounted instance store at /opt/dlami/nvme; using it
+[00:32:47Z] attach: /ebs mounted
+[00:32:47Z] fetch: verified copy on EBS; serving from it
+[00:37:59Z] serve: container started from /ebs/models/kimi-k31-obliterated
+[00:37:59Z] serve: proxy listening on 127.0.0.1:8001
+[00:37:59Z] persist: no verified local copy to persist
+--- docker
+kimi Up 5 minutes
+(Worker_TP0 pid=1485) INFO 12-21 00:39:31 [deep_gemm.py:260] DeepGEMM PDL enabled on vllm.third_party.deep_gemm.
+(Worker_TP0 pid=1485) INFO 12-21 00:39:31 [deep_gemm.py:172] DeepGEMM E8M0 enabled on current platform.
+(Worker_TP0 pid=1485) INFO 12-21 00:39:32 [base_loader.py:82] Initializing model took 17.401920 seconds
+Loading fastsafetensors checkpoint shards:   0% Completed | 0/12 [00:00<?, ?it/s]
+Loading fastsafetensors checkpoint shards:   8% Completed | 1/12 [01:42<18:50, 102.74s/it]
+Loading fastsafetensors checkpoint shards:  17% Completed | 2/12 [03:19<16:33, 99.36s/it]
+--- io
+ebs read GiB so far: 285
+Mem:            4011          77        3908           4          44        3934

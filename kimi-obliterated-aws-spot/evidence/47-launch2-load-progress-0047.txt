@@ -1,0 +1,18 @@
+# Check model load progress on the node
+# Captured from the session transcript, tool output index 108. Call issued 2026-12-21T00:47:22.859Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+IP=$(cat <scratch>/node-ip); ssh -i <ssh-key> -o ConnectTimeout=8 -o BatchMode=yes ubuntu@$IP 'date -u +%FT%TZ; sudo docker ps -a --format "{{.Names}} {{.Status}}"; sudo docker logs kimi 2>&1 | grep -vE "^\s*$" | tail -3 | cut -c1-200; cat /sys/block/nvme9n1/stat | awk "{printf \"ebs read GiB so far: %.0f\n\", \$3*512/2^30}"; curl -s -m 5 -o /dev/null -w "models endpoint http %{http_code}\n" http://127.0.0.1:8000/v1/models'
+
+## Output
+
+Exit code 56
+2026-12-21T00:47:23Z
+kimi Up 9 minutes
+Loading fastsafetensors checkpoint shards:  17% Completed | 2/12 [03:19<16:33, 99.36s/it]
+ Loading fastsafetensors checkpoint shards:  25% Completed | 3/12 [04:57<14:45, 98.43s/it]
+Loading fastsafetensors checkpoint shards:  33% Completed | 4/12 [06:34<13:03, 97.97s/it]
+ebs read GiB so far: 617
+models endpoint http 000
