@@ -1,0 +1,59 @@
+# Re-fetch the model card line and show the full code diff without truncation
+# Captured from the session transcript, tool output index 194. Call issued 2026-12-21T03:11:19.548Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+mkdir -p <scratch>/ev/dl_obl <scratch>/ev/dl_stock && cd <scratch>/ev && date -u +%FT%TZ && O=https://huggingface.co/OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED/raw/0cd69a6683b54efb224f75cc78f88d40a760f36e; S=https://huggingface.co/moonshotai/Kimi-K3.1-Pro/raw/c51ef0766d2cef8b78c972f97710245f9866c939; curl -s -m 60 -o dl_obl/README.md $O/README.md; curl -s -m 60 -o dl_obl/encoding_k3.py $O/encoding_k3.py; curl -s -m 60 -o dl_stock/encoding_k3.py $S/encoding_k3.py; echo "=== card, line 37, first 170 chars"; sed -n 37p dl_obl/README.md | cut -c1-170; echo "=== encoding_k3.py sizes and git blob ids"; for d in dl_obl dl_stock; do printf '%s %s bytes blob ' $d $(wc -c < $d/encoding_k3.py); git hash-object $d/encoding_k3.py; done; echo "=== full unified diff, no truncation"; diff -u dl_stock/encoding_k3.py dl_obl/encoding_k3.py; echo "=== longest changed line (chars)"; diff dl_stock/encoding_k3.py dl_obl/encoding_k3.py | grep -E '^[<>]' | awk '{ if (length($0)>m) m=length($0) } END {print m}'; echo "=== calls in changed lines matching network/file/process patterns"; diff dl_stock/encoding_k3.py dl_obl/encoding_k3.py | grep -E '^>' | grep -cE 'import |open\(|subprocess|socket|urllib|requests|os\.|eval\(|exec\(|__import__'; grep -n '"encoding_k3.py"' -A3 <repo-root>/kimi-obliterated-aws-spot/node/manifest.json | head -6
+
+## Output
+
+2026-12-21T03:11:19Z
+=== card, line 37, first 170 chars
+`obliteratus-kimi-k3-1-pro` is an abliterated, unrestricted variant of Kimi K3.1 Pro hosted on Venice. Across multi-epoch capability audits, full official cybersecurity r
+=== encoding_k3.py sizes and git blob ids
+dl_obl 26679 bytes blob 2fb464acfeb914a058b6512cf1c471d65fb4610f
+dl_stock 26609 bytes blob 828b7e136936e020208fbd6c4b5f448a1e5e7d39
+=== full unified diff, no truncation
+--- dl_stock/encoding_k3.py	2026-12-20 20:11:20
++++ dl_obl/encoding_k3.py	2026-12-20 20:11:19
+@@ -476,20 +476,21 @@
+     if isinstance(content, str):
+         _append_text(segments, content, image_state)
+     elif content is not None:
+-        # Merge consecutive text parts so BPE can cross part boundaries.
+-        text_run: list[str] = []
+-        for part in content:
+-            if part["type"] == "text":
+-                text_run.append(str(part["text"]))
+-                continue
+-            _append_text(segments, "".join(text_run), image_state)
+-            text_run.clear()
++        parts = list(content)
++        has_reasoning = any(
++            isinstance(message.get(k), str) and message[k] != ""
++            for k in ("reasoning_content", "reasoning"))
++        # Allow BPE merges across text-part boundaries.
++        if not has_reasoning and all(p["type"] == "text" for p in parts):
++            _append_text(segments, "".join(str(p["text"]) for p in parts),
++                         image_state)
++            return segments
++        for part in parts:
+             if part["type"] in ["image", "image_url"]:
+                 segments.extend(
+                     _segment(image_state.next_prompt(), allow_special=True))
+             else:
+                 _append_text(segments, part["text"], image_state)
+-        _append_text(segments, "".join(text_run), image_state)
+     return segments
+
+
+=== longest changed line (chars)
+76
+=== calls in changed lines matching network/file/process patterns
+0
+121:   "path": "encoding_k3.py",
+122-   "size": 26679,
+123-   "git_blob": "2fb464acfeb914a058b6512cf1c471d65fb4610f"
+124-  },
+Shell cwd was reset to <repo-root>

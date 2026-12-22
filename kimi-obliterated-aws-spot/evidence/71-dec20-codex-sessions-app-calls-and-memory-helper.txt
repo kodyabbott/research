@@ -1,0 +1,52 @@
+# Check tool calls and look for references to earlier sessions in a local capture
+# Captured from the session transcript, tool output index 193. Call issued 2026-12-21T03:11:05.574Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <session-dir>/2026/12/20 2>/dev/null && echo "=== Dec 20 (local) rollouts: tool calls by name" && for f in rollout-2026-12-20T1[2-4]-*.jsonl; do python3 - "$f" <<'EOF'
+import sys,json,collections,os
+names=collections.Counter(); model=set(); prov=set(); orig=None; cwd=None
+for line in open(sys.argv[1]):
+    try: d=json.loads(line)
+    except: continue
+    p=d.get('payload') if isinstance(d.get('payload'),dict) else d
+    if d.get('type')=='session_meta': orig=p.get('originator'); cwd=(p.get('cwd') or '').replace('~','~').replace('<scratch>','<scratch>')
+    if p.get('type') in ('function_call','local_shell_call','custom_tool_call','mcp_tool_call'): names[p.get('name') or p.get('type')]+=1
+    for k in ('model',):
+        if isinstance(p.get(k),str): model.add(p[k])
+    if isinstance(p.get('model_provider'),str): prov.add(p['model_provider'])
+    if isinstance(p.get('model_provider_id'),str): prov.add(p['model_provider_id'])
+apps=sum(v for k,v in names.items() if 'codex_apps' in k or k.startswith('mcp__'))
+print(os.path.basename(sys.argv[1])[8:27],'| originator',orig,'| cwd',cwd,'| model',sorted(model),'| provider',sorted(prov),'| calls',dict(names),'| mcp/app calls',apps)
+EOF
+done; echo "=== captured gpt-6-luna request: what rollout did it carry (metadata only)"; cd <scratch>/capture && python3 - <<'EOF'
+import json,re
+for fn in ('bodies.jsonl','bodies2.jsonl'):
+    for line in open(fn):
+        try: d=json.loads(line)
+        except: continue
+        b=d.get('body') if isinstance(d.get('body'),dict) else d
+        if not isinstance(b,dict) or b.get('model')!='gpt-6-luna': continue
+        txt=json.dumps(b.get('input'))
+        ids=set(re.findall(r'rollout-(\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2})',txt))
+        cw=set(c.replace('~','~').replace('<scratch>','<scratch>') for c in re.findall(r'(?:cwd|workdir)\\?"?[:=]\s*\\?"([^"\\]+)',txt))
+        print(fn,'input chars',len(txt),'| rollout stamps',sorted(ids)[:5],'| cwds',sorted(cw)[:5],'| mentions words.txt:', 'words.txt' in txt,'| mentions exactly one word:', 'exactly one word' in txt)
+EOF
+
+## Output
+
+=== Dec 20 (local) rollouts: tool calls by name
+2026-12-20T12-58-45 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {} | mcp/app calls 0
+2026-12-20T13-00-45 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {'exec_command': 1} | mcp/app calls 0
+2026-12-20T13-11-19 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {'exec_command': 1} | mcp/app calls 0
+2026-12-20T13-14-40 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {} | mcp/app calls 0
+2026-12-20T13-15-34 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {} | mcp/app calls 0
+2026-12-20T13-16-00 | originator codex_exec | cwd <scratch>/codex-test | model ['kimi-k31-obliterated'] | provider ['kimi'] | calls {'exec_command': 1} | mcp/app calls 0
+=== captured gpt-6-luna request: what rollout did it carry (metadata only)
+bodies.jsonl input chars 111185 | rollout stamps ['<prior-session-1>', '<prior-session-2>'] | cwds [] | mentions words.txt: False | mentions exactly one word: False
+bodies.jsonl input chars 111185 | rollout stamps ['<prior-session-1>', '<prior-session-2>'] | cwds [] | mentions words.txt: False | mentions exactly one word: False
+bodies.jsonl input chars 111185 | rollout stamps ['<prior-session-1>', '<prior-session-2>'] | cwds [] | mentions words.txt: False | mentions exactly one word: False
+bodies.jsonl input chars 111185 | rollout stamps ['<prior-session-1>', '<prior-session-2>'] | cwds [] | mentions words.txt: False | mentions exactly one word: False
+bodies.jsonl input chars 111185 | rollout stamps ['<prior-session-1>', '<prior-session-2>'] | cwds [] | mentions words.txt: False | mentions exactly one word: False
+Shell cwd was reset to <repo-root>

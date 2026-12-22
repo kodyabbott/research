@@ -1,0 +1,18 @@
+# Re-fetch the public Hub metadata for the OBLITERATED repo and stock Kimi K3.1 Pro
+# Captured from the session transcript, tool output index 167. Call issued 2026-12-21T02:52:51.428Z UTC.
+# Nothing is redacted. Output is verbatim.
+
+## Command
+
+for R in OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED moonshotai/Kimi-K3.1-Pro; do curl -s -m 60 "https://huggingface.co/api/models/$R?blobs=true" | python3 -I -c '
+import json,sys
+d=json.load(sys.stdin); s=d.get("siblings",[])
+print(d.get("id"),"| sha",d.get("sha"),"| files",len(s),"| bytes",sum(x.get("size") or 0 for x in s),"| lfs files",sum(1 for x in s if x.get("lfs")),"| likes",d.get("likes"),"| downloads",d.get("downloads"),"| lastModified",d.get("lastModified"))
+print("  license tag:",[t for t in d.get("tags",[]) if t.startswith("license")],"| cardData license:",(d.get("cardData") or {}).get("license"),(d.get("cardData") or {}).get("license_name"),"| base_model:",(d.get("cardData") or {}).get("base_model"))'; done
+
+## Output
+
+OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED | sha 0cd69a6683b54efb224f75cc78f88d40a760f36e | files 140 | bytes 1561359041519 | lfs files 102 | likes 342 | downloads 1679 | lastModified 2026-12-14T18:07:46.000Z
+  license tag: ['license:other'] | cardData license: other lysios-community-model-license-v1.0 | base_model: ['MoonshotAI/Kimi-K3.1-Pro', 'nvidia/Kimi-K3.1-Pro-NVFP4']
+moonshotai/Kimi-K3.1-Pro | sha c51ef0766d2cef8b78c972f97710245f9866c939 | files 112 | bytes 1561355967261 | lfs files 98 | likes 2475 | downloads 184479 | lastModified 2026-12-17T06:50:19.000Z
+  license tag: ['license:other'] | cardData license: other kimi-k3.1-pro | base_model: None
