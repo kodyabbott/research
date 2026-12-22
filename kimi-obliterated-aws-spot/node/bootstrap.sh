@@ -5,12 +5,16 @@
 #   bootstrap.sh disks     put the instance-store NVMe at /data
 #   bootstrap.sh attach    attach and mount the EBS weights volume at /ebs (best effort)
 #   bootstrap.sh fetch     get verified weights: EBS, else S3, else Hugging Face
-#   bootstrap.sh serve     start the vLLM container on 127.0.0.1:8000
+#   bootstrap.sh serve     start the vLLM container on 127.0.0.1:8000 and the role proxy on 127.0.0.1:8001
 #   bootstrap.sh persist   copy weights to EBS and S3 if they are not there yet
-#   bootstrap.sh all       disks, attach, fetch, serve, persist
+#   bootstrap.sh all       assets, disks, attach, fetch, serve, persist
+#
+# Codex talks to port 8001. The proxy there renames the "developer" message
+# role to "system", which this model's chat template requires.
 #
 # /opt/kimi/env is written by the instance's user data: BUCKET, VOLUME_ID, AWS_DEFAULT_REGION.
 set -euo pipefail
+export HOME=${HOME:-/root}   # unset when run from instance user data; the AWS CLI needs it
 . /opt/kimi/env
 export AWS_DEFAULT_REGION
 
@@ -32,6 +36,11 @@ log() { echo "[$(date -u +%H:%M:%SZ)] $*"; }
 s3_tuning() {
   aws configure set default.s3.preferred_transfer_client crt
   aws configure set default.s3.target_bandwidth 50Gb/s 2>/dev/null || true
+}
+
+assets() {  # helper files live beside this script in the bucket's boot/ prefix
+  [ -f $HERE/verify.py ] && [ -f $HERE/manifest.json ] && [ -f $HERE/kimi_proxy.py ] && return 0
+  aws s3 sync "s3://$BUCKET/boot/" $HERE/ --exclude env --only-show-errors
 }
 
 disks() {
@@ -109,6 +118,21 @@ serve() {
     --no-enable-flashinfer-autotune --enable-auto-tool-choice \
     --tool-call-parser kimi_k3 --reasoning-parser kimi_k3
   log "serve: container started from $dir"
+  cat > /etc/systemd/system/kimi-proxy.service <<UNIT
+[Unit]
+Description=Role-rewriting proxy for Codex (127.0.0.1:8001 -> 127.0.0.1:8000)
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 $HERE/kimi_proxy.py
+Restart=always
+User=nobody
+
+[Install]
+WantedBy=multi-user.target
+UNIT
+  systemctl daemon-reload && systemctl enable --now kimi-proxy.service >/dev/null 2>&1
+  log "serve: proxy listening on 127.0.0.1:8001"
 }
 
 persist() {
@@ -117,7 +141,8 @@ persist() {
     log "persist: copying to EBS"
     mkdir -p "$EBS_DIR"
     (cd "$LOCAL_DIR" && find . -type f -not -path './.cache/*' -not -name "$MARK" -print0 | xargs -0 -P 8 -I{} cp --parents {} "$EBS_DIR/")
-    verify "$EBS_DIR" && touch "$EBS_DIR/$MARK" && log "persist: EBS copy verified"
+    sync -f "$EBS_DIR"   # the copy lands in page cache first; flush before trusting it
+    verify "$EBS_DIR" && touch "$EBS_DIR/$MARK" && sync -f "$EBS_DIR" && log "persist: EBS copy verified"
   fi
   s3_tuning
   if ! aws s3 ls "$S3_PREFIX/$MARK" >/dev/null 2>&1; then
@@ -128,11 +153,12 @@ persist() {
 }
 
 case "${1:-all}" in
+  assets) assets ;;
   disks) disks ;;
   attach) attach ;;
   fetch) fetch ;;
   serve) serve ;;
   persist) persist ;;
-  all) disks; attach; fetch; serve; persist ;;
-  *) echo "usage: $0 {disks|attach|fetch|serve|persist|all}"; exit 2 ;;
+  all) assets; disks; attach; fetch; serve; persist ;;
+  *) echo "usage: $0 {assets|disks|attach|fetch|serve|persist|all}"; exit 2 ;;
 esac
