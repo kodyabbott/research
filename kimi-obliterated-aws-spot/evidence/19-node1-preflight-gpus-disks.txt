@@ -1,0 +1,63 @@
+# Connect to the node over SSH and read its GPUs, disks, Docker setup and the result of the boot hook
+# Captured from the session transcript, tool output index 57. Call issued 2026-12-20T19:46:24.412Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; . $S/compute.env
+cat > $S/lssh <<EOF
+#!/bin/bash
+exec ssh -i <ssh-key> -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=$S/known_hosts -o ConnectTimeout=15 -o ServerAliveInterval=30 -o LogLevel=ERROR ubuntu@$IP "\$@"
+EOF
+chmod +x $S/lssh
+for i in $(seq 1 20); do $S/lssh 'echo ssh ok' 2>/dev/null && break; sleep 10; done
+date -u +"ssh at %H:%M:%SZ"
+$S/lssh 'echo "--- os"; . /etc/os-release; echo "$PRETTY_NAME"; uname -r
+echo "--- gpus"; nvidia-smi --query-gpu=name,memory.total --format=csv,noheader | sort | uniq -c
+echo "--- driver / docker / aws / python"; nvidia-smi --query-gpu=driver_version --format=csv,noheader | head -1; docker --version; aws --version 2>&1 | cut -c1-60; python3 --version
+echo "--- block devices"; lsblk -d -o NAME,SIZE,MODEL | head -20
+echo "--- mounts"; df -h / /opt/dlami/nvme /data 2>/dev/null
+echo "--- docker root + runtime"; sudo docker info --format "{{.DockerRootDir}} runtimes={{range \$k,\$v := .Runtimes}}{{\$k}} {{end}}" 2>&1 | cut -c1-200
+echo "--- user-data result"; sudo cat /var/log/kimi-boot.log 2>&1 | tail -3; sudo cat /opt/kimi/env 2>&1 | sed -E "s/vol-[0-9a-f]+/vol-<id>/"
+echo "--- cpu / ram"; nproc; free -g | awk "/Mem:/{print \$2\" GiB\"}"' 2>&1
+
+## Output
+
+ssh ok
+ssh at 19:46:51Z
+--- os
+Ubuntu 24.04.5 LTS
+7.0.0-1021-aws
+--- gpus
+      8 NVIDIA B300 SXM6 AC, 275040 MiB
+--- driver / docker / aws / python
+620.70.10
+Docker version 29.10.2, build 57d3ebd
+aws-cli/2.44.3 Python/3.14.10 Linux/7.0.0-1021-aws exe/x86_6
+Python 3.12.3
+--- block devices
+NAME     SIZE MODEL
+loop0   28.4M
+loop1     74M
+loop2   32.5M
+nvme0n1  200G Amazon Elastic Block Store
+nvme1n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme5n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme6n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme4n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme3n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme8n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme7n1  3.5T Amazon EC2 NVMe Instance Storage
+nvme2n1  3.5T Amazon EC2 NVMe Instance Storage
+--- mounts
+Filesystem                      Size  Used Avail Use% Mounted on
+/dev/root                       193G   51G  143G  27% /
+/dev/mapper/vg.01-lv_ephemeral   28T   24K   27T   1% /opt/dlami/nvme
+--- docker root + runtime
+/var/lib/docker runtimes=io.containerd.runc.v2 nvidia runc
+--- user-data result
+cat: /var/log/kimi-boot.log: No such file or directory
+cat: /opt/kimi/env: No such file or directory
+--- cpu / ram
+192
+4011 GiB

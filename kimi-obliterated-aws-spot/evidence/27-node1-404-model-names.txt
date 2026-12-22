@@ -1,0 +1,35 @@
+# Read the server's token counters, test what a wrong model name returns, look at the 404 requests, and ask Codex which approval reviewer values it accepts
+# Captured from the session transcript, tool output index 74. Call issued 2026-12-20T20:10:40.676Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; cd <scratch>/codex-test
+echo "=== token counters on the server"; curl -s -m 10 http://127.0.0.1:8000/metrics | grep -E '^vllm:(prompt_tokens_total|generation_tokens_total|request_success_total)' | cut -c1-160
+echo "=== does a wrong model name give 404?"; curl -s -m 20 -o /dev/null -w 'HTTP %{http_code}\n' http://127.0.0.1:8001/v1/responses -H 'Content-Type: application/json' -d '{"model":"not-a-real-model","input":"hi"}'
+echo "=== what the 404s were (server log around them)"; $S/lssh 'sudo docker logs kimi 2>&1 | grep -B2 -A1 "responses HTTP/1.1\" 404" | grep -vE "^--$" | grep -iE "model|not exist|not found|404" | sort | uniq -c | cut -c1-260 | head -6'
+echo "=== valid values for approvals_reviewer"; (codex exec -p kimi -s read-only -c 'approvals_reviewer="bogus"' --skip-git-repo-check "hi" </dev/null 2>&1 | grep -iE 'approvals_reviewer|variant|expected|unknown' | head -4 | cut -c1-300) || true
+
+## Output
+
+=== token counters on the server
+vllm:prompt_tokens_total{engine="0",model_name="kimi-k31-obliterated"} 525619.0
+vllm:generation_tokens_total{engine="0",model_name="kimi-k31-obliterated"} 572.0
+vllm:request_success_total{engine="0",finished_reason="stop",model_name="kimi-k31-obliterated"} 5.0
+vllm:request_success_total{engine="0",finished_reason="length",model_name="kimi-k31-obliterated"} 0.0
+vllm:request_success_total{engine="0",finished_reason="abort",model_name="kimi-k31-obliterated"} 0.0
+vllm:request_success_total{engine="0",finished_reason="error",model_name="kimi-k31-obliterated"} 0.0
+vllm:request_success_total{engine="0",finished_reason="repetition",model_name="kimi-k31-obliterated"} 0.0
+=== does a wrong model name give 404?
+HTTP 404
+=== what the 404s were (server log around them)
+      2 (APIServer pid=1) ERROR 12-20 19:58:46 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6-luna` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+      2 (APIServer pid=1) ERROR 12-20 19:58:47 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6.1-terra` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+      1 (APIServer pid=1) ERROR 12-20 19:58:48 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6.1-terra` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+      1 (APIServer pid=1) ERROR 12-20 19:58:49 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6.1-terra` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+      1 (APIServer pid=1) ERROR 12-20 19:58:51 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6.1-terra` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+      1 (APIServer pid=1) ERROR 12-20 19:58:54 [serving.py:337] Error with model error=ErrorInfo(message='The model `gpt-6.1-terra` does not exist. Valid aliases: kimi-k31-obliterated.', type='NotFoundError', param='model', code=404)
+=== valid values for approvals_reviewer
+Error loading config.toml: unknown variant `bogus`, expected one of `user`, `auto_review`, `guardian_subagent`
+in `approvals_reviewer`
+Shell cwd was reset to <repo-root>

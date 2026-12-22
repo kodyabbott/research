@@ -1,0 +1,23 @@
+# Record the shutdown in the notes, then watch until the node is terminated and the compute stack is deleted
+# Captured from the session transcript, tool output index 90. Call issued 2026-12-20T21:31:29.340Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+[... notes edit and Git commands omitted ...]
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+for i in $(seq 1 26); do ST=$(aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot --query 'Reservations[].Instances[].State.Name' --output text); SS=$(aws cloudformation describe-stacks --stack-name KimiSpotCompute --query 'Stacks[0].StackStatus' --output text 2>&1 | tail -1 | cut -c1-60); if [ $((i % 4)) -eq 1 ]; then echo "$(date -u +%H:%M:%SZ) instance=${ST:-none} stack=$SS"; fi; case "$SS" in *"does not exist"*|DELETE_FAILED|DELETE_COMPLETE) break;; esac; sleep 20; done
+date -u +"%H:%M:%SZ"; echo "instance=${ST:-none} stack=$SS"
+
+## Output
+
+[... local commit omitted ...]
+21:31:30Z instance=shutting-down stack=DELETE_IN_PROGRESS
+21:32:55Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:34:19Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:35:44Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:37:09Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:38:34Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:39:58Z instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli
+21:40:40Z
+instance=terminated stack=aws: [ERROR]: An error occurred (ValidationError) when calli

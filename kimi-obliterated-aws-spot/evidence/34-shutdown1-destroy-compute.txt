@@ -1,0 +1,17 @@
+# Destroy the compute stack: the spot node, its Auto Scaling group, network, firewall, role and key pair
+# Captured from the session transcript, tool output index 88. Call issued 2026-12-20T21:21:02.772Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+cd <repo-root>/kimi-obliterated-aws-spot/infra && export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+MYIP=$(curl -s --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')
+date -u +"destroy requested %H:%M:%SZ"
+npx cdk destroy KimiSpotCompute -c sshCidr=$MYIP/32 --force --progress events 2>&1 | grep -E 'DELETE_COMPLETE|DELETE_FAILED|✅|❌|destroyed|Error|error' | sed -E 's/[0-9]{12}/<acct>/g' | cut -c1-150 | tail -22
+date -u +"destroy finished %H:%M:%SZ"
+
+## Output
+
+destroy requested 21:21:03Z
+Command did not complete within its 600s timeout and was moved to the background (ID: <task-id>). Output is being written to: <session-tmp>/tasks/<task-id>.output. You will be notified when it completes. It is running now: do not start a second copy while it runs. To check interim output, use Read on that file path.
+Session cwd remains <repo-root>; directory changes made by the backgrounded command do not apply to subsequent commands.

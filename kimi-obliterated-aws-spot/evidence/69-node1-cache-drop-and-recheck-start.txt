@@ -1,0 +1,38 @@
+# Check whether the CDK package files were committed, read Codex's plugin and approval settings, look at the prompt sizes the server saw, and start an on-disk re-check of the EBS copy
+# Captured from the session transcript, tool output index 73. Call issued 2026-12-20T20:08:55.284Z UTC.
+# Redactions use <...>. Omissions are marked in place. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+cd <repo-root>; S=<scratch>/kimi
+echo "=== is package.json committed?"; git ls-files kimi-obliterated-aws-spot | sed 's#kimi-obliterated-aws-spot/##' | tr '\n' ' '; echo; git check-ignore -v kimi-obliterated-aws-spot/infra/package.json kimi-obliterated-aws-spot/infra/package-lock.json kimi-obliterated-aws-spot/connect.sh 2>&1; echo "--- root .gitignore"; cat .gitignore
+[... local configuration query omitted ...]
+echo "=== prompt sizes the server saw for the Codex requests"; $S/lssh 'sudo docker logs kimi 2>&1 | grep -oE "prompt_tokens[^,]{0,20}|Received request [^ ]+|\"POST /v1/responses[^\"]*\" [0-9]+" | sort | uniq -c | head -8; echo "--- proxy log"; sudo journalctl -u kimi-proxy --no-pager 2>/dev/null | tail -6 | cut -c1-160
+echo "--- start an on-disk re-check of the EBS copy (page cache dropped first)"; sudo sh -c "sync; echo 1 > /proc/sys/vm/drop_caches; nohup python3 /opt/kimi/verify.py /ebs/models/kimi-k31-obliterated /opt/kimi/manifest.json 16 > /var/log/kimi/ebs-recheck.log 2>&1 &"; date -u +"started %H:%M:%SZ"'
+
+## Output
+
+=== is package.json committed?
+connect.sh infra/.gitignore infra/bin/app.ts infra/cdk.json infra/lib/compute-stack.ts infra/lib/storage-stack.ts infra/tsconfig.json node/bootstrap.sh node/kimi_proxy.py node/manifest.json node/verify.py notes.md
+.gitignore:4:package.json	kimi-obliterated-aws-spot/infra/package.json
+.gitignore:5:package-lock.json	kimi-obliterated-aws-spot/infra/package-lock.json
+--- root .gitignore
+.DS_Store
+__pycache__
+node_modules/
+package.json
+package-lock.json
+[... local configuration output omitted ...]
+=== prompt sizes the server saw for the Codex requests
+      4 "POST /v1/responses HTTP/1.1" 200
+      1 "POST /v1/responses HTTP/1.1" 400
+     10 "POST /v1/responses HTTP/1.1" 404
+--- proxy log
+Dec 20 20:00:44 <node-hostname> python3[10785]: GET /v1/models?client_version=0.179.0 -> 200
+Dec 20 20:00:44 <node-hostname> python3[10785]: GET /v1/models?client_version=0.179.0 -> 200
+Dec 20 20:00:45 <node-hostname> python3[10785]: POST /v1/responses -> 404 [developer->system x1]
+Dec 20 20:00:45 <node-hostname> python3[10785]: POST /v1/responses -> 404 [developer->system x1]
+Dec 20 20:00:56 <node-hostname> python3[10785]: POST /v1/responses -> 200 [developer->system x2]
+Dec 20 20:00:57 <node-hostname> python3[10785]: POST /v1/responses -> 200 [developer->system x2]
+--- start an on-disk re-check of the EBS copy (page cache dropped first)
+started 20:10:25Z

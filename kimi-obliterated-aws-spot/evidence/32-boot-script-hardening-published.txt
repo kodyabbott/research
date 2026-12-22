@@ -1,0 +1,70 @@
+# Make the boot script wait for the local disk and retry the EBS attach, publish it to the bucket, read the EBS re-check, and preview the CDK commands for keeping or stopping the node
+# Captured from the session transcript, tool output index 82. Call issued 2026-12-20T20:19:19.675Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+P=<repo-root>/kimi-obliterated-aws-spot; S=<scratch>/kimi; . $S/compute.env; cd $P/node
+python3 -I - bootstrap.sh <<'EOF'
+import sys
+p=sys.argv[1]; t=open(p).read()
+old1='''  if mountpoint -q $DATA; then log "disks: $DATA already mounted"; return; fi
+  if mountpoint -q /opt/dlami/nvme; then'''
+new1='''  if mountpoint -q $DATA; then log "disks: $DATA already mounted"; return; fi
+  # The AMI mounts instance store at /opt/dlami/nvme during boot; give it time
+  # before deciding it is absent and building an array ourselves.
+  for _ in $(seq 1 24); do mountpoint -q /opt/dlami/nvme && break; sleep 5; done
+  if mountpoint -q /opt/dlami/nvme; then'''
+assert old1 in t; t=t.replace(old1,new1)
+old2='''  if [ ! -e "$dev" ]; then
+    aws ec2 attach-volume --volume-id "$VOLUME_ID" --instance-id "$iid" --device /dev/sdf >/dev/null \\
+      || { log "attach: could not attach $VOLUME_ID (other zone, or still held by the last node); continuing without EBS"; return 0; }
+    for _ in $(seq 1 60); do [ -e "$dev" ] && break; sleep 2; done
+  fi'''
+new2='''  if [ ! -e "$dev" ]; then
+    # After a spot interruption the volume stays attached to the old node until
+    # that node is gone, so keep trying for about five minutes before giving up.
+    local ok=0
+    for _ in $(seq 1 30); do
+      if aws ec2 attach-volume --volume-id "$VOLUME_ID" --instance-id "$iid" --device /dev/sdf >/dev/null 2>&1; then ok=1; break; fi
+      sleep 10
+    done
+    [ $ok = 1 ] || { log "attach: could not attach $VOLUME_ID (other zone, or still held by the last node); continuing without EBS"; return 0; }
+    for _ in $(seq 1 60); do [ -e "$dev" ] && break; sleep 2; done
+  fi'''
+assert old2 in t; t=t.replace(old2,new2)
+open(p,'w').write(t)
+EOF
+bash -n bootstrap.sh && echo "syntax ok"
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+BUCKET=$(awk '$1=="BucketName"{print $2}' $S/storage-outputs.txt)
+aws s3 cp bootstrap.sh s3://$BUCKET/boot/bootstrap.sh --only-show-errors && echo "boot/bootstrap.sh updated in the bucket"
+scp -q -i <ssh-key> -o UserKnownHostsFile=$S/known_hosts -o LogLevel=ERROR bootstrap.sh ubuntu@$IP:/tmp/ && $S/lssh 'sudo mv /tmp/bootstrap.sh /opt/kimi/bootstrap.sh; sudo chmod +x /opt/kimi/bootstrap.sh; echo "node copy updated"; echo "--- EBS on-disk re-check"; sudo cat /var/log/kimi/ebs-recheck.log; pgrep -f verify.py >/dev/null && echo "(still running)"; date -u +%H:%M:%SZ'
+echo "=== cdk diff with the flags that keep the node running"; cd $P/infra; MYIP=$(curl -s --max-time 10 https://checkip.amazonaws.com | tr -d '[:space:]')
+npx cdk diff KimiSpotCompute -c sshCidr=$MYIP/32 -c desired=1 2>&1 | grep -vE 'feature flags|AI agent|WARNING|Acknowledge|Construct Annotations|^\s*$|lib/compute' | sed -E 's/[0-9]{12}/<acct>/g' | tail -8
+echo "=== cdk diff for scale-to-zero"; npx cdk diff KimiSpotCompute -c sshCidr=$MYIP/32 -c desired=0 2>&1 | grep -E 'DesiredCapacity|differences|no differences|\[~\]|\[-\]|\[\+\]' | sed -E 's/[0-9]{12}/<acct>/g' | head -8
+
+## Output
+
+syntax ok
+boot/bootstrap.sh updated in the bucket
+node copy updated
+--- EBS on-disk re-check
+(still running)
+20:19:22Z
+=== cdk diff with the flags that keep the node running
+Hold on while we create a read-only change set to get a diff with accurate replacement information (use --method=template to use a less accurate but faster template-only diff)
+
+Stack KimiSpotCompute (aws://<acct>/us-east-1)
+There were no differences
+
+
+✨  Number of stacks with differences: 0
+
+=== cdk diff for scale-to-zero
+There were no differences
+[~] AWS::AutoScaling::AutoScalingGroup KimiSpotCompute/Group/ASG GroupASG3C6DFE3B
+ └─ [~] DesiredCapacity
+     ├─ [-] 1
+     └─ [+] 0
+✨  Number of stacks with differences: 1

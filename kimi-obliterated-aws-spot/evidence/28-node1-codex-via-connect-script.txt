@@ -1,0 +1,32 @@
+# Repeat the Codex tool-call test through the connect script's tunnel and measure the prompt size with plugins off
+# Captured from the session transcript, tool output index 77. Call issued 2026-12-20T20:11:12.500Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+sleep 6; T=<scratch>/codex-test; cd $T
+echo "=== tunnel via connect.sh"; curl -s -m 15 http://127.0.0.1:8001/v1/models | python3 -I -c "import json,sys; print(json.load(sys.stdin)['data'][0]['id'])"
+B=$(curl -s -m 10 http://127.0.0.1:8000/metrics | awk '/^vllm:prompt_tokens_total/{print $2}')
+date -u +"%H:%M:%SZ"; echo "=== tool call with the tightened profile"; (codex exec -p kimi -s read-only -c 'approval_policy="never"' --skip-git-repo-check "Run the shell command: wc -l words.txt   Then tell me the number it printed and nothing else." </dev/null 2>&1 & pid=$!; (sleep 180; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -9 | cut -c1-200
+A=$(curl -s -m 10 http://127.0.0.1:8000/metrics | awk '/^vllm:prompt_tokens_total/{print $2}')
+python3 -I -c "import sys; print('prompt tokens the server counted for this Codex run:', int(float(sys.argv[2])-float(sys.argv[1])))" $B $A
+echo "=== 404s since the profile change"; <scratch>/kimi/lssh 'sudo journalctl -u kimi-proxy --no-pager --since "-2 min" 2>/dev/null | grep -oE "(GET|POST) [^ ]+ -> [0-9]+" | sort | uniq -c'
+
+## Output
+
+=== tunnel via connect.sh
+kimi-k31-obliterated
+20:11:19Z
+=== tool call with the tightened profile
+/bin/zsh -lc 'wc -l words.txt' in <scratch>/codex-test
+ succeeded in 0ms:
+       3 words.txt
+
+codex
+3
+tokens used
+175,598
+3
+prompt tokens the server counted for this Codex run: 353585
+=== 404s since the profile change
+Shell cwd was reset to <repo-root>

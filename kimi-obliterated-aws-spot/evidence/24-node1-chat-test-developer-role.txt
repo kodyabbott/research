@@ -1,0 +1,42 @@
+# Test the model through the tunnel: list models, time one chat answer, and check that a developer-role request works through the proxy
+# Captured from the session transcript, tool output index 68. Call issued 2026-12-20T19:58:35.038Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+cd <scratch>/kimi
+echo "=== /v1/models via tunnel"; curl -s -m 15 http://127.0.0.1:8000/v1/models | python3 -I -c "import json,sys; d=json.load(sys.stdin)['data'][0]; print(d['id'], 'max_model_len', d.get('max_model_len'))"
+echo "=== chat completion (effort low)"; cat > req.json <<'EOF'
+{"model":"kimi-k31-obliterated","max_tokens":700,"reasoning_effort":"low","messages":[{"role":"user","content":"In two sentences: what is a spot instance interruption notice on AWS?"}]}
+EOF
+/usr/bin/time -p curl -s -m 120 http://127.0.0.1:8000/v1/chat/completions -H 'Content-Type: application/json' -d @req.json -o resp.json 2> time.txt; python3 -I - <<'EOF'
+import json
+d=json.load(open('resp.json'));
+if 'choices' not in d: print(str(d)[:500])
+else:
+    m=d['choices'][0]['message']; u=d['usage']; t=float(open('time.txt').read().split()[1])
+    print('answer:', (m.get('content') or '')[:400]); print('usage:', {k:u.get(k) for k in ('prompt_tokens','completion_tokens')}, 'wall', t, 's ->', round(u['completion_tokens']/t,1), 'completion tok/s', '| fingerprint', d.get('system_fingerprint'))
+EOF
+echo "=== /v1/responses with a developer-role message, direct (8000)"; cat > r2.json <<'EOF'
+{"model":"kimi-k31-obliterated","max_output_tokens":200,"reasoning":{"effort":"low"},"input":[{"role":"developer","content":"Answer in one word."},{"role":"user","content":"Capital of France?"}]}
+EOF
+curl -s -m 60 -o o8000.json -w 'HTTP %{http_code}\n' http://127.0.0.1:8000/v1/responses -H 'Content-Type: application/json' -d @r2.json; head -c 260 o8000.json; echo
+echo "=== same request via the proxy (8001)"; curl -s -m 60 -o o8001.json -w 'HTTP %{http_code}\n' http://127.0.0.1:8001/v1/responses -H 'Content-Type: application/json' -d @r2.json; python3 -I -c "
+import json; d=json.load(open('o8001.json'))
+out=[c.get('text') for o in d.get('output',[]) if o.get('type')=='message' for c in o.get('content',[])]
+print('status',d.get('status'),'| text',out,'| err',str(d.get('error'))[:200])"
+
+## Output
+
+=== /v1/models via tunnel
+kimi-k31-obliterated max_model_len 1048576
+=== chat completion (effort low)
+answer: An AWS Spot Instance interruption notice is a warning that Amazon EC2 is about to reclaim your Spot Instance, typically delivered two minutes before it is stopped, hibernated, or terminated. It gives your workload a brief window to save state, drain tasks, or otherwise prepare for the interruption.
+usage: {'prompt_tokens': 103, 'completion_tokens': 206} wall 2.21 s -> 93.2 completion tok/s | fingerprint vllm-0.1.dev24216+g266e88c05-tp8-9c081c8d
+=== /v1/responses with a developer-role message, direct (8000)
+HTTP 400
+{"error":{"message":"Unknown message role 'developer' at index 0.","type":"BadRequestError","param":null,"code":400}}
+=== same request via the proxy (8001)
+HTTP 200
+status completed | text ['Paris'] | err None
+Shell cwd was reset to <repo-root>

@@ -1,0 +1,41 @@
+# Run Codex against the self-hosted model: one plain reply, then a shell tool call in a read-only sandbox
+# Captured from the session transcript, tool output index 69. Call issued 2026-12-20T19:58:44.515Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+T=<scratch>/codex-test; mkdir -p $T && cd $T && printf 'alpha\nbravo\ncharlie\n' > words.txt
+date -u +"%H:%M:%SZ"
+echo "=== test 1: plain answer"; (codex exec -p kimi -s read-only --skip-git-repo-check "Reply with exactly one word: ready" </dev/null 2>&1 & pid=$!; (sleep 120; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -8 | cut -c1-240
+echo "=== test 2: tool call, sandbox read-only, approvals never"; (codex exec -p kimi -s read-only -c 'approval_policy="never"' --skip-git-repo-check "Run the shell command: wc -l words.txt   Then tell me the number it printed and nothing else." </dev/null 2>&1 & pid=$!; (sleep 180; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -16 | cut -c1-240
+
+## Output
+
+19:58:44Z
+=== test 1: plain answer
+user
+Reply with exactly one word: ready
+warning: Model metadata for `kimi-k31-obliterated` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+codex
+ready
+tokens used
+165,869
+ready
+=== test 2: tool call, sandbox read-only, approvals never
+reasoning summaries: none
+session id: <uuid>
+--------
+user
+Run the shell command: wc -l words.txt   Then tell me the number it printed and nothing else.
+warning: Model metadata for `kimi-k31-obliterated` not found. Defaulting to fallback metadata; this can degrade performance and cause issues.
+exec
+/bin/zsh -lc 'wc -l words.txt' in <scratch>/codex-test
+ succeeded in 0ms:
+       3 words.txt
+
+codex
+3
+tokens used
+181,705
+3
+Shell cwd was reset to <repo-root>

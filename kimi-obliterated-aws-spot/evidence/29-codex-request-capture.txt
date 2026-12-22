@@ -1,0 +1,85 @@
+# Measure Codex request sizes with a local listener
+# Captured from the session transcript, tool output index 78. Call issued 2026-12-20T20:14:39.448Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+W=<scratch>/capture; mkdir -p $W && cd $W
+cat > cap.py <<'EOF'
+import json, sys
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.send_header("Content-Type","application/json"); self.end_headers()
+        self.wfile.write(b'{"object":"list","data":[{"id":"kimi-k31-obliterated","object":"model"}]}')
+    def do_POST(self):
+        n=int(self.headers.get("content-length") or 0); body=self.rfile.read(n)
+        open(sys.argv[1],"ab").write(body+b"\n")
+        self.send_response(500); self.end_headers(); self.wfile.write(b"{}")
+    def log_message(self,*a): pass
+HTTPServer(("127.0.0.1",8002),H).serve_forever()
+EOF
+: > bodies.jsonl; python3 -I cap.py $W/bodies.jsonl & CP=$!; sleep 1
+cd <scratch>/codex-test
+(codex exec -p kimi -s read-only -c 'approval_policy="never"' -c 'model_providers.kimi.base_url="http://127.0.0.1:8002/v1"' --skip-git-repo-check "Reply with exactly one word: ready" </dev/null >/dev/null 2>&1 & pid=$!; (sleep 25; kill $pid 2>/dev/null) & wait $pid) ; kill $CP 2>/dev/null
+python3 -I - $W/bodies.jsonl <<'EOF'
+import json,sys,collections
+lines=[l for l in open(sys.argv[1],'rb').read().split(b"\n") if l.strip()]
+print("requests captured:",len(lines))
+seen=set()
+for l in lines:
+    try: d=json.loads(l)
+    except Exception as e: print("unparsed",len(l)); continue
+    key=(d.get("model"),len(l))
+    if key in seen: continue
+    seen.add(key)
+    tools=d.get("tools") or []
+    print(f"\nmodel={d.get('model')} body={len(l):,} bytes | keys={sorted(d.keys())}")
+    print(f"  instructions: {len(d.get('instructions') or ''):,} chars")
+    print(f"  tools: {len(tools)} definitions, {len(json.dumps(tools)):,} chars")
+    by=collections.Counter()
+    for t in tools:
+        name=t.get('name') or (t.get('function') or {}).get('name') or t.get('type')
+        ns=(name or '?').split('__')[0] if '__' in (name or '') else (name or '?')
+        by[ns]+=len(json.dumps(t))
+    for k,v in by.most_common(14): print(f"    {v:>9,} chars  {k}")
+    inp=d.get("input")
+    if isinstance(inp,list):
+        print(f"  input items: {len(inp)}, {len(json.dumps(inp)):,} chars")
+        for it in inp[:8]:
+            c=it.get('content'); txt=json.dumps(c)
+            print(f"    role={it.get('role')} type={it.get('type')} {len(txt):,} chars | starts: <prompt-omitted>
+EOF
+
+## Output
+
+requests captured: 35
+
+model=kimi-k31-obliterated body=752,220 bytes | keys=['client_metadata', 'include', 'input', 'model', 'parallel_tool_calls', 'prompt_cache_key', 'reasoning', 'store', 'stream', 'tool_choice', 'tools']
+  instructions: 0 chars
+  tools: 31 definitions, 733,579 chars
+      714,327 chars  mcp
+        9,166 chars  multi_agent_v1
+        3,381 chars  goals
+        1,600 chars  exec_command
+        1,525 chars  message_user
+          819 chars  write_stdin
+          740 chars  list_mcp_resource_templates
+          651 chars  list_mcp_resources
+          552 chars  read_mcp_resource
+          391 chars  view_image
+          313 chars  list_agent_models
+           52 chars  web_search
+  input items: 4, 39,576 chars
+    role=developer type=message 17,587 chars | starts: <prompt-omitted>
+    role=developer type=message 18,561 chars | starts: <prompt-omitted>
+    role=user type=message 2,948 chars | starts: <prompt-omitted>
+    role=user type=message 70 chars | starts: '[{"type": "input_text", "text": "Reply with exactly one word: ready"}]'
+
+model=gpt-6-luna body=112,039 bytes | keys=['client_metadata', 'include', 'input', 'model', 'parallel_tool_calls', 'prompt_cache_key', 'reasoning', 'store', 'stream', 'text', 'tool_choice']
+  instructions: 0 chars
+  tools: 0 definitions, 2 chars
+  input items: 2, 111,185 chars
+    role=developer type=message 31,171 chars | starts: "<...>Memory Writing Agent<...>"
+    role=user type=message 79,809 chars | starts: <prompt-omitted>
+Shell cwd was reset to <repo-root>

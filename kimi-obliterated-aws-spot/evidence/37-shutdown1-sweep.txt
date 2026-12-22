@@ -1,0 +1,41 @@
+# Sweep the account for anything left from this session: stacks, instances, spot requests, volumes, network, and the bucket
+# Captured from the session transcript, tool output index 91. Call issued 2026-12-20T21:40:52.642Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+date -u +"checked %H:%M:%SZ"
+echo "=== stacks"; aws cloudformation list-stacks --stack-status-filter CREATE_COMPLETE UPDATE_COMPLETE DELETE_IN_PROGRESS DELETE_FAILED --query 'StackSummaries[?starts_with(StackName,`KimiSpot`)].[StackName,StackStatus]' --output text
+echo "=== instances not terminated (whole region)"; aws ec2 describe-instances --filters Name=instance-state-name,Values=pending,running,shutting-down,stopping,stopped --query 'length(Reservations[].Instances[])' --output text
+echo "=== spot requests still open/active"; aws ec2 describe-spot-instance-requests --filters Name=state,Values=open,active --query 'length(SpotInstanceRequests)' --output text
+echo "=== auto scaling groups"; aws autoscaling describe-auto-scaling-groups --query 'length(AutoScalingGroups)' --output text
+echo "=== volumes"; aws ec2 describe-volumes --query 'Volumes[].[State,Size,VolumeType,Throughput,length(Attachments)]' --output text
+echo "=== VPCs / key pairs / IAM instance profiles with Kimi in the name"; aws ec2 describe-vpcs --query 'length(Vpcs)' --output text; aws ec2 describe-key-pairs --query 'length(KeyPairs)' --output text; aws iam list-instance-profiles --query 'InstanceProfiles[?contains(InstanceProfileName,`Kimi`)].InstanceProfileName' --output text
+echo "=== bucket contents"; B=$(aws cloudformation describe-stacks --stack-name KimiSpotStorage --query 'Stacks[0].Outputs[?OutputKey==`BucketName`].OutputValue' --output text); aws s3 ls s3://$B --recursive --summarize | tail -2
+echo "=== destroy command result"; grep -E '✅|❌|destroyed|finished' <session-tmp>/tasks/<task-id>.output | sed -E 's/[0-9]{12}/<acct>/g' | cut -c1-120
+[... local file and tunnel checks omitted ...]
+
+## Output
+
+checked 21:40:52Z
+=== stacks
+KimiSpotStorage	UPDATE_COMPLETE
+=== instances not terminated (whole region)
+0
+=== spot requests still open/active
+0
+=== auto scaling groups
+0
+=== volumes
+available	1700	gp3	2000	0
+=== VPCs / key pairs / IAM instance profiles with Kimi in the name
+0
+0
+=== bucket contents
+Total Objects: 145
+   Total Size: 1561359075169
+=== destroy command result
+✅  KimiSpotCompute: destroyed
+destroy finished 21:32:28Z
+[... local file and tunnel output omitted ...]

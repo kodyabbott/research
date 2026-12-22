@@ -1,0 +1,50 @@
+# Copy the scripts to the node, mount local and EBS disks, and start the weights download and container image pull in the background
+# Captured from the session transcript, tool output index 58. Call issued 2026-12-20T19:47:13.339Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; . $S/compute.env; P=<repo-root>/kimi-obliterated-aws-spot/node
+BUCKET=$(awk '$1=="BucketName"{print $2}' $S/storage-outputs.txt); VOL=$(awk '$1=="VolumeId"{print $2}' $S/storage-outputs.txt)
+scp -q -i <ssh-key> -o UserKnownHostsFile=$S/known_hosts -o LogLevel=ERROR $P/bootstrap.sh $P/verify.py $P/manifest.json ubuntu@$IP:/tmp/
+$S/lssh "echo '--- cloud-init'; cloud-init status 2>&1 | head -2; sudo tail -4 /var/log/cloud-init-output.log 2>&1 | cut -c1-200
+sudo mkdir -p /opt/kimi /var/log/kimi && sudo mv /tmp/bootstrap.sh /tmp/verify.py /tmp/manifest.json /opt/kimi/ && sudo chmod +x /opt/kimi/bootstrap.sh
+[ -f /opt/kimi/env ] || printf 'BUCKET=%s\nVOLUME_ID=%s\nAWS_DEFAULT_REGION=us-east-1\n' '$BUCKET' '$VOL' | sudo tee /opt/kimi/env >/dev/null
+echo '--- env keys'; cut -d= -f1 /opt/kimi/env | tr '\n' ' '; echo
+echo '--- identity on node'; aws sts get-caller-identity --query Arn --output text 2>&1 | sed -E 's/[0-9]{12}/<acct>/; s/i-[0-9a-f]+/i-<id>/'
+echo '--- disks'; sudo /opt/kimi/bootstrap.sh disks; ls -ld /data; df -h /data/ | tail -1
+echo '--- attach'; sudo /opt/kimi/bootstrap.sh attach; df -h /ebs 2>&1 | tail -1
+echo '--- start fetch + image pull in background'
+sudo sh -c 'nohup /opt/kimi/bootstrap.sh fetch > /var/log/kimi/fetch.log 2>&1 &'
+sudo sh -c 'nohup docker pull vllm/vllm-openai@sha256:904520f3fefc32414abcedf6ba8dadc9c5978db1bcdaf40f58d6b9036ef30a99 > /var/log/kimi/pull.log 2>&1 &'
+date -u +'started %H:%M:%SZ'; sleep 40
+echo '--- after 40s'; sudo du -sh /data/models 2>/dev/null; sudo tail -c 400 /var/log/kimi/fetch.log; echo; sudo tail -2 /var/log/kimi/pull.log | cut -c1-120" 2>&1
+
+## Output
+
+--- cloud-init
+status: done
+Cloud-init v. 26.2-0ubuntu1~24.04.3 running 'modules:config' at Sun, 20 Dec 2026 19:46:42 +0000. Up 46.90 seconds.
+Cloud-init v. 26.2-0ubuntu1~24.04.3 running 'modules:final' at Sun, 20 Dec 2026 19:47:00 +0000. Up 64.35 seconds.
+fatal error: An error occurred (404) when calling the HeadObject operation: Key "boot/bootstrap.sh" does not exist
+Cloud-init v. 26.2-0ubuntu1~24.04.3 finished at Sun, 20 Dec 2026 19:47:01 +0000. Datasource DataSourceEc2Local.  Up 65.39 seconds
+--- env keys
+BUCKET VOLUME_ID AWS_DEFAULT_REGION
+--- identity on node
+arn:aws:sts::<acct>:assumed-role/KimiSpotCompute-NodeRoleB5643E21-<suffix>/i-<id>
+--- disks
+[19:47:18Z] disks: the AMI already mounted instance store at /opt/dlami/nvme; using it
+lrwxrwxrwx 1 root root 20 Dec 20 19:47 /data -> /opt/dlami/nvme/kimi
+/dev/mapper/vg.01-lv_ephemeral   28T   28K   27T   1% /opt/dlami/nvme
+--- attach
+[19:47:21Z] attach: new volume, creating a filesystem
+[19:47:22Z] attach: /ebs mounted
+/dev/nvme9n1    1.7T   33G  1.7T   2% /ebs
+--- start fetch + image pull in background
+started 19:47:22Z
+--- after 40s
+143G	/data/models
+mits and faster downloads.
+Fetching 140 files:   8%|▊         | 11/140 [00:00<00:01, 106.38it/s]Fetching 140 files:  19%|█▊        | 26/140 [00:00<00:00, 116.90it/s]Fetching 140 files:  22%|██▏       | 31/140 [00:20<00:00, 116.90it/s]Fetching 140 files:  23%|██▎       | 32/140 [00:22<01:48,  1.00s/it] Fetching 140 files:  24%|██▎       | 33/140 [00:22<01:45,  1.01it/s]
+ffb275feb6e5: Pull complete
+53d3621f68c1: Pull complete

@@ -1,0 +1,18 @@
+# Wait for the on-disk re-check of the EBS copy to finish and confirm the server is still healthy
+# Captured from the session transcript, tool output index 84. Call issued 2026-12-20T20:20:15.839Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+S=<scratch>/kimi
+$S/lssh 'for i in $(seq 1 40); do pgrep -f verify.py >/dev/null || break; sleep 10; done; date -u +"%H:%M:%SZ"; echo "--- EBS on-disk re-check"; sudo cat /var/log/kimi/ebs-recheck.log; pgrep -f verify.py >/dev/null && echo "(still running)"; echo "--- server still healthy"; curl -s -m 10 -o /dev/null -w "models endpoint HTTP %{http_code}\n" http://127.0.0.1:8000/v1/models; sudo docker ps --format "{{.Names}} {{.Status}}"'
+
+## Output
+
+20:26:58Z
+--- EBS on-disk re-check
+140/140 files match OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED@0cd69a6683b5
+(still running)
+--- server still healthy
+models endpoint HTTP 200
+kimi Up 34 minutes

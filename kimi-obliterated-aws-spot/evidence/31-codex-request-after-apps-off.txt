@@ -1,0 +1,52 @@
+# Turn off connected apps and memories in the Kimi profile only, then re-measure the request and repeat the tool-call test
+# Captured from the session transcript, tool output index 81. Call issued 2026-12-20T20:15:33.142Z UTC.
+# Redactions use <...>. Omissions are marked in place. Other output is verbatim.
+
+## Command
+
+python3 -I - <profile-file> <<'EOF'
+import sys
+p=sys.argv[1]; t=open(p).read()
+old='''[model_providers.kimi]'''
+new='''# <local profile comments omitted>
+[features]
+apps = false
+memories = false
+
+[model_providers.kimi]'''
+assert old in t; open(p,'w').write(t.replace(old,new,1))
+EOF
+W=<scratch>/capture; cd $W; : > bodies2.jsonl; python3 -I cap.py $W/bodies2.jsonl & CP=$!; sleep 1
+cd <scratch>/codex-test
+(codex exec -p kimi -s read-only -c 'approval_policy="never"' -c 'model_providers.kimi.base_url="http://127.0.0.1:8002/v1"' --skip-git-repo-check "Reply with exactly one word: ready" </dev/null >/dev/null 2>&1 & pid=$!; (sleep 25; kill $pid 2>/dev/null) & wait $pid); kill $CP 2>/dev/null
+python3 -I - $W/bodies2.jsonl <<'EOF'
+import json,sys,collections
+lines=[l for l in open(sys.argv[1],'rb').read().split(b"\n") if l.strip()]
+models=collections.Counter(json.loads(l).get("model") for l in lines); print("requests by model:",dict(models))
+for l in lines:
+    d=json.loads(l)
+    if d.get("model")=="kimi-k31-obliterated":
+        tools=d.get("tools") or []
+        print(f"body {len(l):,} bytes | {len(tools)} tools:", [ (t.get('name') or t.get('type')) for t in tools])
+        print("input items:", [(i.get('role'), len(json.dumps(i.get('content')))) for i in d.get('input',[])])
+        break
+EOF
+echo "=== real run through the tunnel"; B=$(curl -s -m 10 http://127.0.0.1:8000/metrics | awk '/^vllm:prompt_tokens_total/{print $2}')
+(codex exec -p kimi -s read-only -c 'approval_policy="never"' --skip-git-repo-check "Run the shell command: wc -l words.txt   Then tell me the number it printed and nothing else." </dev/null 2>&1 & pid=$!; (sleep 180; kill $pid 2>/dev/null) & wait $pid) | grep -v -E "models_manager|Under-development" | tail -7 | cut -c1-200
+A=$(curl -s -m 10 http://127.0.0.1:8000/metrics | awk '/^vllm:prompt_tokens_total/{print $2}'); python3 -I -c "import sys; print('prompt tokens the server counted for this run (2 requests):', int(float(sys.argv[2])-float(sys.argv[1])))" $B $A
+
+## Output
+
+requests by model: {'kimi-k31-obliterated': 29}
+body 40,484 bytes | 8 tools: ['exec_command', 'write_stdin', 'message_user', 'view_image', 'list_agent_models', 'multi_agent_v1', 'goals', 'web_search']
+input items: [('developer', 17587), ('developer', 1461), ('user', 2948), ('user', 70)]
+=== real run through the tunnel
+       3 words.txt
+
+codex
+3
+tokens used
+10,627
+3
+prompt tokens the server counted for this run (2 requests): 34928
+Shell cwd was reset to <repo-root>

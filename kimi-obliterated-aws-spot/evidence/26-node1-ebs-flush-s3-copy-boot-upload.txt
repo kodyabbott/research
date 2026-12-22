@@ -1,0 +1,40 @@
+# Flush and confirm the EBS copy, confirm the S3 copy, upload the boot files, and check that the node cannot overwrite them
+# Captured from the session transcript, tool output index 71. Call issued 2026-12-20T20:04:26.915Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; P=<repo-root>/kimi-obliterated-aws-spot/node
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+BUCKET=$(awk '$1=="BucketName"{print $2}' $S/storage-outputs.txt)
+$S/lssh 'sudo sync -f /ebs; date -u +"ebs flushed %H:%M:%SZ"; grep -E "^(Dirty|Writeback):" /proc/meminfo | tr -s " " | tr "\n" " "; echo; ls -la /ebs/models/kimi-k31-obliterated | grep -c safetensors; ls -a /ebs/models/kimi-k31-obliterated | grep verified; df -h /ebs | tail -1'
+echo "=== S3 weights copy"; aws s3 ls s3://$BUCKET/weights/ --recursive --summarize | tail -2; aws s3 ls s3://$BUCKET/weights/ --recursive | grep -c safetensors; aws s3 ls s3://$BUCKET/weights/ --recursive | grep verified | awk '{print $4}'
+echo "=== upload boot assets (enables unattended boot on a replacement node)"
+for f in bootstrap.sh verify.py manifest.json kimi_proxy.py; do aws s3 cp $P/$f s3://$BUCKET/boot/$f --only-show-errors && echo "uploaded boot/$f"; done
+aws s3 ls s3://$BUCKET/boot/ | awk '{print $3, $4}'
+echo "=== node cannot overwrite boot/ (expect AccessDenied)"; $S/lssh 'echo x > /tmp/x; . /opt/kimi/env; aws s3 cp /tmp/x s3://$BUCKET/boot/bootstrap.sh 2>&1 | grep -oE "AccessDenied|upload:" | head -1'
+
+## Output
+
+ebs flushed 20:05:37Z
+Dirty: 552 kB Writeback: 0 kB
+97
+.verified-0cd69a6683b54efb224f75cc78f88d40a760f36e
+/dev/nvme9n1    1.7T  1.5T  213G  88% /ebs
+=== S3 weights copy
+Total Objects: 141
+   Total Size: 1561359041519
+97
+weights/kimi-k31-obliterated/0cd69a6683b54efb224f75cc78f88d40a760f36e/.verified-0cd69a6683b54efb224f75cc78f88d40a760f36e
+weights/kimi-k31-obliterated/0cd69a6683b54efb224f75cc78f88d40a760f36e/reports/master_verified_metrics.json
+=== upload boot assets (enables unattended boot on a replacement node)
+uploaded boot/bootstrap.sh
+uploaded boot/verify.py
+uploaded boot/manifest.json
+uploaded boot/kimi_proxy.py
+7308 bootstrap.sh
+2466 kimi_proxy.py
+21667 manifest.json
+1714 verify.py
+=== node cannot overwrite boot/ (expect AccessDenied)
+AccessDenied

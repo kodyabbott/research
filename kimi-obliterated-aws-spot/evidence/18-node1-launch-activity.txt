@@ -1,0 +1,31 @@
+# Watch the Auto Scaling group's activity and wait for the spot node to reach the running state
+# Captured from the session transcript, tool output index 56. Call issued 2026-12-20T19:45:24.917Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+S=<scratch>/kimi
+ASG=$(aws cloudformation describe-stacks --stack-name KimiSpotCompute --query 'Stacks[0].Outputs[?OutputKey==`GroupName`].OutputValue' --output text); echo "ASG=$ASG" > $S/compute.env
+for i in $(seq 1 18); do
+  date -u +"--- %H:%M:%SZ"
+  aws autoscaling describe-scaling-activities --auto-scaling-group-name $ASG --max-items 2 --query 'Activities[].[StatusCode,StartTime,StatusMessage]' --output text | sed -E 's/[0-9]{12}/<acct>/g; s/i-[0-9a-f]+/i-<id>/g' | cut -c1-330
+  OUT=$(aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=pending,running --query 'Reservations[].Instances[].[InstanceId,State.Name,InstanceLifecycle,Placement.AvailabilityZone,PublicIpAddress,LaunchTime]' --output text)
+  if [ -n "$OUT" ]; then echo "$OUT" | sed -E 's/i-[0-9a-f]+/i-<id>/; s/([0-9]+\.[0-9]+)\.[0-9]+\.[0-9]+/\1.x.x/'; IID=$(echo "$OUT" | awk '{print $1}'); ST=$(echo "$OUT" | awk '{print $2}'); IP=$(echo "$OUT" | awk '{print $5}'); if [ "$ST" = running ] && [ "$IP" != None ]; then echo "IID=$IID" >> $S/compute.env; echo "IP=$IP" >> $S/compute.env; break; fi; fi
+  sleep 15
+done
+
+## Output
+
+--- 19:45:25Z
+PreInService	2026-12-20T19:45:16.505000+00:00	None
+i-<id>	pending	spot	us-east-1b	<ip>	2026-12-20T19:45:15+00:00
+--- 19:45:41Z
+PreInService	2026-12-20T19:45:16.505000+00:00	None
+i-<id>	pending	spot	us-east-1b	<ip>	2026-12-20T19:45:15+00:00
+--- 19:45:58Z
+PreInService	2026-12-20T19:45:16.505000+00:00	None
+i-<id>	pending	spot	us-east-1b	<ip>	2026-12-20T19:45:15+00:00
+--- 19:46:14Z
+Successful	2026-12-20T19:45:16.505000+00:00	None
+i-<id>	running	spot	us-east-1b	<ip>	2026-12-20T19:45:15+00:00

@@ -1,0 +1,26 @@
+# Wait for the model server to finish loading and report readiness, watching GPU memory and the copy job
+# Captured from the session transcript, tool output index 67. Call issued 2026-12-20T19:53:40.640Z UTC.
+# Identifiers are redacted as <...>. Output is otherwise verbatim.
+
+## Command
+
+S=<scratch>/kimi
+$S/lssh 'for i in $(seq 1 52); do if sudo docker logs kimi 2>&1 | grep -q "Application startup complete"; then echo "READY $(date -u +%H:%M:%SZ)"; break; fi; if ! sudo docker ps --format "{{.Names}}" | grep -q kimi; then echo "CONTAINER EXITED"; break; fi; if [ $((i % 9)) -eq 0 ]; then echo "$(date -u +%H:%M:%SZ) gpu_used_MiB=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | paste -sd+ | bc 2>/dev/null || nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits | awk "{s+=\$1} END{print s}") | $(sudo docker logs --tail 1 kimi 2>&1 | cut -c1-110)"; fi; sleep 10; done
+echo "--- errors in server log"; sudo docker logs kimi 2>&1 | grep -iE "error|traceback|exception" | grep -v -i "deprecat" | head -5 | cut -c1-220
+echo "--- last lines"; sudo docker logs --tail 4 kimi 2>&1 | cut -c1-200
+echo "--- persist"; sudo cat /var/log/kimi/persist.log | cut -c1-200'
+
+## Output
+
+19:55:02Z gpu_used_MiB=1893538 | Loading fastsafetensors checkpoint shards:  58% Completed | 7/12 [00:52<00:36,  7.28s/it]
+19:56:32Z gpu_used_MiB=1739166 | (Worker_TP0 pid=1487) INFO 12-20 19:56:14 [indexer_topk.py:479] Sparse indexer decode top-k backend: persisten
+19:58:03Z gpu_used_MiB=2009312 | (Worker_TP0 pid=1487) INFO 12-20 19:57:47 [kernel_warmup.py:317] Skipping FlashInfer autotune because it is di
+READY 19:58:23Z
+--- errors in server log
+--- last lines
+(APIServer pid=1) INFO 12-20 19:58:20 [launcher.py:197] Route: /inference/v1/abort_requests, Methods: POST
+INFO:     Started server process [1]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+--- persist
+[19:52:30Z] persist: copying to EBS

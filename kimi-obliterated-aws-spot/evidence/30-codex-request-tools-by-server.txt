@@ -1,0 +1,37 @@
+# Break the captured request's tool definitions down by which MCP server they come from
+# Captured from the session transcript, tool output index 79. Call issued 2026-12-20T20:15:14.987Z UTC.
+# Redactions use <...>. Omissions are marked in place. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+python3 -I - <scratch>/capture/bodies.jsonl <<'EOF'
+import json,sys,collections
+for l in open(sys.argv[1],'rb').read().split(b"\n"):
+    if not l.strip(): continue
+    d=json.loads(l)
+    if d.get("model")!="kimi-k31-obliterated": continue
+    by=collections.Counter(); cnt=collections.Counter()
+    for t in d.get("tools") or []:
+        name=t.get('name') or (t.get('function') or {}).get('name') or ''
+        print(' top-level tool:', t.get('type'), name[:60], len(json.dumps(t)), '| keys', sorted(t.keys())[:8]) if len(json.dumps(t))>20000 else None
+        sub=t.get('tools') or []
+        for s in sub:
+            n=s.get('name') or ''
+            by[n.split('__')[0] if '__' in n else n[:40]]+=len(json.dumps(s)); cnt[n.split('__')[0] if '__' in n else n[:40]]+=1
+        if t.get('type')=='mcp' or 'server_label' in t: print('  mcp entry:', {k:(v if isinstance(v,(str,int,bool)) and len(str(v))<80 else type(v).__name__) for k,v in t.items()})
+    for k,v in by.most_common(12): print(f"    {v:>9,} chars {cnt[k]:>4} tools  {k}")
+    break
+EOF
+
+## Output
+
+ top-level tool: namespace mcp__codex_apps__<app-1> 75444 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-2> 112478 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-3> 111146 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-4> 80434 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-5> 34154 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-6> 21052 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-7> 73639 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-8> 114119 | keys ['description', 'name', 'tools', 'type']
+ top-level tool: namespace mcp__codex_apps__<app-9> 26608 | keys ['description', 'name', 'tools', 'type']
+[... per-tool breakdown removed: the tool names identify which apps are connected ...]

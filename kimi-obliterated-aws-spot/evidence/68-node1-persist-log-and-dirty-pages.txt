@@ -1,0 +1,68 @@
+# Fix the boot script for unattended runs, add a tunnel helper script, and check how far the EBS and S3 copies have gotten
+# Captured from the session transcript, tool output index 70. Call issued 2026-12-20T20:04:07.842Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+P=<repo-root>/kimi-obliterated-aws-spot; S=<scratch>/kimi; . $S/compute.env; cd $P/node
+python3 -I - bootstrap.sh <<'EOF'
+import sys
+p=sys.argv[1]; t=open(p).read()
+old='''set -euo pipefail
+. /opt/kimi/env
+export AWS_DEFAULT_REGION
+'''
+new='''set -euo pipefail
+export HOME=${HOME:-/root}   # unset when run from instance user data; the AWS CLI needs it
+. /opt/kimi/env
+export AWS_DEFAULT_REGION
+'''
+assert old in t; open(p,'w').write(t.replace(old,new))
+EOF
+bash -n bootstrap.sh && echo "syntax ok"
+cat > $P/connect.sh <<'EOF'
+#!/bin/bash
+# Open the SSH tunnel to whichever Kimi spot node is currently running.
+# Forwards localhost:8000 (model server) and localhost:8001 (proxy for Codex).
+# The node's address changes every time AWS replaces it, so this looks it up by tag.
+#
+# Usage: AWS_PROFILE=<profile> ./connect.sh          (Ctrl-C to close)
+set -euo pipefail
+REGION=${AWS_REGION:-us-east-1}
+KEY=${KIMI_SSH_KEY:-$HOME/.ssh/kimi_spot}
+IP=$(aws ec2 describe-instances --region "$REGION" \
+  --filters Name=tag:Project,Values=kimi-spot Name=instance-state-name,Values=running \
+  --query 'Reservations[].Instances[].PublicIpAddress' --output text | awk '{print $1}')
+[ -n "$IP" ] && [ "$IP" != None ] || { echo "no running kimi-spot node found in $REGION" >&2; exit 1; }
+echo "tunnelling to the node; model on http://127.0.0.1:8000, Codex proxy on http://127.0.0.1:8001" >&2
+exec ssh -N -i "$KEY" -o StrictHostKeyChecking=accept-new -o ExitOnForwardFailure=yes \
+  -o ServerAliveInterval=30 -o ServerAliveCountMax=4 \
+  -L 127.0.0.1:8000:127.0.0.1:8000 -L 127.0.0.1:8001:127.0.0.1:8001 "ubuntu@$IP"
+EOF
+chmod +x $P/connect.sh; bash -n $P/connect.sh && echo "connect.sh ok"
+scp -q -i <ssh-key> -o UserKnownHostsFile=$S/known_hosts -o LogLevel=ERROR bootstrap.sh ubuntu@$IP:/tmp/
+date -u +"%H:%M:%SZ"; $S/lssh 'sudo mv /tmp/bootstrap.sh /opt/kimi/bootstrap.sh; sudo chmod +x /opt/kimi/bootstrap.sh
+echo "--- persist log"; sudo cat /var/log/kimi/persist.log | cut -c1-200
+echo "--- ebs: files / apparent size / dirty pages still to flush"; sudo find /ebs/models -type f | wc -l; sudo du -sh /ebs/models | cut -f1; grep -E "^(Dirty|Writeback):" /proc/meminfo | tr -s " " | tr "\n" " "; echo
+echo "--- ebs write rate now"; iostat -dm 5 2 nvme9n1 2>/dev/null | awk "/nvme9n1/{l=\$0} END{print l}" || sudo cat /sys/block/nvme9n1/stat | awk "{print \"sectors written\",\$7}"
+echo "--- running jobs"; pgrep -af "bootstrap.sh|aws s3|xargs" | cut -c1-120 | head -5'
+
+## Output
+
+syntax ok
+connect.sh ok
+20:04:09Z
+--- persist log
+[19:52:30Z] persist: copying to EBS
+140/140 files match OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED@0cd69a6683b5
+[20:00:00Z] persist: EBS copy verified
+[20:00:01Z] persist: copying to S3
+[20:03:00Z] persist: S3 copy complete
+--- ebs: files / apparent size / dirty pages still to flush
+141
+1.5T
+Dirty: 151924572 kB Writeback: 69112 kB
+--- ebs write rate now
+nvme9n1        7999.80         0.00      1997.53         0.00          0       9987          0
+--- running jobs
+20764 bash -c sudo mv /tmp/bootstrap.sh /opt/kimi/bootstrap.sh; sudo chmod +x /opt/kimi/bootstrap.sh echo "--- persist l

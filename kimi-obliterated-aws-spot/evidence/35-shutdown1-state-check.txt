@@ -1,0 +1,53 @@
+# Check whether the node is terminated, what the stack deletion is waiting on, and the volume's state
+# Captured from the session transcript, tool output index 89. Call issued 2026-12-20T21:31:13.651Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+export AWS_PROFILE=<aws-profile> AWS_PAGER="" AWS_DEFAULT_REGION=us-east-1
+date -u +"checked %H:%M:%SZ"
+echo "=== instances tagged kimi-spot"; aws ec2 describe-instances --filters Name=tag:Project,Values=kimi-spot --query 'Reservations[].Instances[].[State.Name,InstanceType,LaunchTime,StateTransitionReason]' --output text
+echo "=== stack status"; aws cloudformation describe-stacks --stack-name KimiSpotCompute --query 'Stacks[0].[StackStatus,StackStatusReason]' --output text 2>&1 | tail -1 | cut -c1-200
+echo "=== resources not yet deleted"; aws cloudformation describe-stack-resources --stack-name KimiSpotCompute --query 'StackResources[?ResourceStatus!=`DELETE_COMPLETE`].[ResourceType,ResourceStatus,ResourceStatusReason]' --output text 2>&1 | cut -c1-220
+echo "=== recent stack events"; aws cloudformation describe-stack-events --stack-name KimiSpotCompute --max-items 8 --query 'StackEvents[].[Timestamp,ResourceType,ResourceStatus,ResourceStatusReason]' --output text 2>&1 | cut -c1-230 | head -9
+echo "=== scaling activity"; aws autoscaling describe-scaling-activities --max-items 3 --query 'Activities[].[StatusCode,StartTime,EndTime,Description]' --output text 2>&1 | sed -E 's/i-[0-9a-f]+/i-<id>/g' | cut -c1-220
+echo "=== volume"; aws ec2 describe-volumes --filters Name=tag:Project,Values=kimi-spot --query 'Volumes[].[State,Size,length(Attachments)]' --output text
+echo "=== tail of the destroy command output"; tail -5 <session-tmp>/tasks/<task-id>.output 2>/dev/null | cut -c1-200
+
+## Output
+
+checked 21:31:13Z
+=== instances tagged kimi-spot
+shutting-down	p6-b300.48xlarge	2026-12-20T19:45:15+00:00	User initiated (2026-12-20 21:21:24 GMT)
+=== stack status
+DELETE_IN_PROGRESS	None
+=== resources not yet deleted
+AWS::AutoScaling::AutoScalingGroup	DELETE_IN_PROGRESS	None
+AWS::EC2::KeyPair	CREATE_COMPLETE	None
+AWS::EC2::LaunchTemplate	CREATE_COMPLETE	None
+AWS::IAM::InstanceProfile	CREATE_COMPLETE	None
+AWS::IAM::Role	CREATE_COMPLETE	None
+AWS::IAM::Policy	CREATE_COMPLETE	None
+AWS::EC2::SecurityGroup	CREATE_COMPLETE	None
+AWS::EC2::VPC	CREATE_COMPLETE	None
+AWS::EC2::InternetGateway	CREATE_COMPLETE	None
+AWS::EC2::VPCGatewayAttachment	DELETE_IN_PROGRESS	None
+AWS::EC2::Subnet	CREATE_COMPLETE	None
+=== recent stack events
+2026-12-20T21:21:27.424000+00:00	AWS::EC2::RouteTable	DELETE_COMPLETE	None
+2026-12-20T21:21:26.380000+00:00	AWS::EC2::RouteTable	DELETE_IN_PROGRESS	None
+2026-12-20T21:21:26.079000+00:00	AWS::EC2::SubnetRouteTableAssociation	DELETE_COMPLETE	None
+2026-12-20T21:21:11.407000+00:00	AWS::EC2::VPCGatewayAttachment	DELETE_IN_PROGRESS	None
+2026-12-20T21:21:11.088000+00:00	AWS::EC2::VPCEndpoint	DELETE_COMPLETE	None
+2026-12-20T21:21:11.022000+00:00	AWS::EC2::Route	DELETE_COMPLETE	None
+2026-12-20T21:21:10.704000+00:00	AWS::CDK::Metadata	DELETE_COMPLETE	None
+2026-12-20T21:21:09.920000+00:00	AWS::CDK::Metadata	DELETE_IN_PROGRESS	None
+None
+=== scaling activity
+InProgress	2026-12-20T21:21:23.772000+00:00	None	Terminating EC2 instance: i-<id>
+Successful	2026-12-20T19:45:16.505000+00:00	2026-12-20T19:46:03+00:00	Launching a new EC2 instance: i-<id>
+=== volume
+in-use	200	1
+in-use	1700	1
+=== tail of the destroy command output
+destroy requested 21:21:03Z

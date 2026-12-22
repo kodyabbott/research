@@ -1,0 +1,35 @@
+# Start the vLLM server and role proxy on the node, and begin copying the weights to EBS and S3 in the background
+# Captured from the session transcript, tool output index 64. Call issued 2026-12-20T19:51:55.925Z UTC.
+# Redactions use <...>. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi; . $S/compute.env; P=<repo-root>/kimi-obliterated-aws-spot/node
+scp -q -i <ssh-key> -o UserKnownHostsFile=$S/known_hosts -o LogLevel=ERROR $P/bootstrap.sh ubuntu@$IP:/tmp/
+$S/lssh 'sudo mv /tmp/bootstrap.sh /opt/kimi/bootstrap.sh && sudo chmod +x /opt/kimi/bootstrap.sh
+sudo /opt/kimi/bootstrap.sh serve 2>&1 | tail -3
+sudo sh -c "nohup /opt/kimi/bootstrap.sh persist > /var/log/kimi/persist.log 2>&1 &"
+sleep 45; date -u +"%H:%M:%SZ"; sudo docker ps --format "{{.Names}} {{.Status}}"; systemctl is-active kimi-proxy; ss -ltn | grep -E ":800[01] " | awk "{print \$4}"
+echo "--- server log tail"; sudo docker logs --tail 6 kimi 2>&1 | cut -c1-200
+echo "--- persist"; sudo cat /var/log/kimi/persist.log | cut -c1-160; sudo du -sh /ebs/models 2>/dev/null'
+
+## Output
+
+<container-id>
+[19:52:30Z] serve: container started from /data/models/kimi-k31-obliterated
+[19:52:30Z] serve: proxy listening on 127.0.0.1:8001
+19:53:15Z
+kimi Up 47 seconds
+active
+127.0.0.1:8000
+127.0.0.1:8001
+--- server log tail
+(APIServer pid=1) INFO 12-20 19:53:13 [compilation.py:317] Enabled custom fusions: norm_quant, act_quant, allreduce_rms
+Calling super().encode with {'truncation': False, 'add_special_tokens': True}
+Calling super().encode with {'truncation': None, 'add_special_tokens': False}
+Calling super().encode with {'truncation': None, 'add_special_tokens': False}
+(APIServer pid=1) INFO 12-20 19:53:15 [numa_utils.py:141] Auto-detected NUMA nodes for GPUs: [0, 0, 0, 0, 1, 1, 1, 1]
+(APIServer pid=1) INFO 12-20 19:53:15 [numa_utils.py:608] Launching EngineCore subprocess (local_rank=0, dp_local_rank=0) with numactl --cpunodebind=0,1 --preferred-many=0,1
+--- persist
+[19:52:30Z] persist: copying to EBS
+735G	/ebs/models

@@ -1,0 +1,28 @@
+# Wait for the weights download and checksum verification to finish on the node
+# Captured from the session transcript, tool output index 63. Call issued 2026-12-20T19:49:06.763Z UTC.
+# Redactions use <...>. Trailing whitespace trimmed. Other output is verbatim.
+
+## Command
+
+S=<scratch>/kimi
+$S/lssh 'for i in $(seq 1 54); do if sudo grep -qE "fetch: done|MISSING|HASH|SIZE|Error|error|Traceback" /var/log/kimi/fetch.log; then break; fi; if [ $((i % 6)) -eq 0 ]; then echo "$(date -u +%H:%M:%SZ) $(sudo du -sh /data/models | cut -f1) $(sudo grep -c . /var/log/kimi/fetch.log) $(sudo grep -oE "\[[0-9:Z]+\] fetch: [a-z ]+" /var/log/kimi/fetch.log | tail -1)"; fi; sleep 10; done
+date -u +"%H:%M:%SZ"; echo "--- fetch log (log lines)"; sudo grep -E "^\[|MISSING|HASH|SIZE|files match|Error|Traceback" /var/log/kimi/fetch.log | cut -c1-200 | tail -12
+echo "--- download summary"; sudo grep -oE "Fetching 140 files: 100%[^F]*" /var/log/kimi/fetch.log | tail -1 | cut -c1-120
+echo "--- image"; sudo docker images --digests --format "{{.Repository}} {{.Digest}} {{.Size}}" | cut -c1-150; sudo tail -2 /var/log/kimi/pull.log | cut -c1-150'
+
+## Output
+
+19:49:57Z 942G 4 [19:47:24Z] fetch: downloading from
+19:50:57Z 1.4T 4 [19:47:24Z] fetch: downloading from
+19:51:47Z
+--- fetch log (log lines)
+[19:47:24Z] fetch: downloading from Hugging Face
+[19:51:11Z] fetch: verifying checksums
+140/140 files match OBLITERATUS/Kimi-K3.1-Pro-OBLITERATED@0cd69a6683b5
+[19:51:41Z] fetch: done
+--- download summary
+Fetching 140 files: 100%|██████████| 140/140 [03:34<00:00,  1.53s/it]
+--- image
+vllm/vllm-openai sha256:904520f3fefc32414abcedf6ba8dadc9c5978db1bcdaf40f58d6b9036ef30a99 36.8GB
+Status: Downloaded newer image for vllm/vllm-openai@sha256:904520f3fefc32414abcedf6ba8dadc9c5978db1bcdaf40f58d6b9036ef30a99
+docker.io/vllm/vllm-openai@sha256:904520f3fefc32414abcedf6ba8dadc9c5978db1bcdaf40f58d6b9036ef30a99
